@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="#0F172A"
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
+    android:paddingHorizontal="10dp"
+    android:paddingVertical="8dp">
+
+    <ImageView
+        android:id="@+id/ivNotifAlbumArt"
+        android:layout_width="46dp"
+        android:layout_height="46dp"
+        android:contentDescription="Album Art"
+        android:scaleType="centerCrop"
+        android:src="@drawable/ic_music" />
+
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="10dp"
+        android:layout_marginEnd="6dp"
+        android:layout_weight="1"
+        android:orientation="vertical">
+
+        <TextView
+            android:id="@+id/tvNotifTitle"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:text="Song Title"
+            android:textColor="#F8FAFC"
+            android:textSize="13sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/tvNotifArtist"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:text="Artist"
+            android:textColor="#94A3B8"
+            android:textSize="11sp" />
+
+        <ImageView
+            android:id="@+id/ivNotifSpectrumCompact"
+            android:layout_width="match_parent"
+            android:layout_height="18dp"
+            android:layout_marginTop="3dp"
+            android:contentDescription="Spectrum Progress"
+            android:scaleType="fitXY" />
+    </LinearLayout>
+
+    <ImageButton
+        android:id="@+id/btnNotifPrev"
+        android:layout_width="32dp"
+        android:layout_height="32dp"
+        android:background="@android:color/transparent"
+        android:contentDescription="Previous"
+        android:src="@drawable/ic_prev" />
+
+    <ImageButton
+        android:id="@+id/btnNotifPlayPause"
+        android:layout_width="36dp"
+        android:layout_height="36dp"
+        android:layout_marginHorizontal="2dp"
+        android:background="@android:color/transparent"
+        android:contentDescription="Play Pause"
+        android:src="@drawable/ic_pause" />
+
+    <ImageButton
+        android:id="@+id/btnNotifNext"
+        android:layout_width="32dp"
+        android:layout_height="32dp"
+        android:background="@android:color/transparent"
+        android:contentDescription="Next"
+        android:src="@drawable/ic_next" />
+
+</LinearLayout>

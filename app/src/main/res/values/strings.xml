@@ -13,6 +13,6 @@
     <string name="developer_title">About Developer</string>
     <string name="developer_name">ARDY LASRO GANDA SIHOMBING</string>
     <string name="project_label">Project Label: ArdyProject</string>
-    <string name="app_version">Version 1.4.0 (Lyrics + Floating Popup + History + Sleep Timer)</string>
+    <string name="app_version">Version 1.5.0 (Dashboard Spectrum + Notification Spectrum)</string>
     <string name="github_url">https://github.com/ardyproject/Ar_Media_Player</string>
 </resources>

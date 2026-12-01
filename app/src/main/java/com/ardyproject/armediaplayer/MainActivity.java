@@ -9,6 +9,8 @@ import android.graphics.Bitmap;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.view.MotionEvent;
 import android.view.View;
 import android.widget.ImageButton;
@@ -40,9 +42,11 @@ import com.ardyproject.armediaplayer.player.VideoPlayerActivity;
 import com.ardyproject.armediaplayer.service.PlaybackService;
 import com.ardyproject.armediaplayer.theme.ThemeManager;
 import com.ardyproject.armediaplayer.ui.AudioFragment;
+import com.ardyproject.armediaplayer.ui.AudioSpectrumSeekBar;
 import com.ardyproject.armediaplayer.ui.HistoryFragment;
 import com.ardyproject.armediaplayer.ui.SettingsFragment;
 import com.ardyproject.armediaplayer.ui.VideoFragment;
+import com.ardyproject.armediaplayer.utils.FormatUtils;
 import com.ardyproject.armediaplayer.utils.ThumbnailLoader;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
 import com.google.common.util.concurrent.ListenableFuture;
@@ -64,10 +68,29 @@ public class MainActivity extends AppCompatActivity implements FloatingVideoMana
     private BottomNavigationView bottomNav;
     private View miniPlayerCard;
     private ImageView ivMiniArt;
-    private TextView tvMiniTitle, tvMiniArtist;
-    private ImageButton btnMiniPlayPause;
+    private TextView tvMiniStatusBadge, tvMiniTitle, tvMiniArtist, tvMiniCurrentTime, tvMiniTotalTime;
+    private ImageButton btnMiniPrev, btnMiniPlayPause, btnMiniNext;
+    private AudioSpectrumSeekBar spectrumSeekBarMini;
+    private final Handler miniHandler = new Handler(Looper.getMainLooper());
     private MediaController mediaController;
     private ListenableFuture<MediaController> controllerFuture;
+
+    private final Runnable miniProgressRunnable = new Runnable() {
+        @Override
+        public void run() {
+            if (mediaController != null && mediaController.getMediaItemCount() > 0) {
+                long duration = mediaController.getDuration();
+                long pos = mediaController.getCurrentPosition();
+                boolean playing = mediaController.isPlaying();
+                if (duration > 0) {
+                    spectrumSeekBarMini.setProgress(pos, duration, playing);
+                    tvMiniCurrentTime.setText(FormatUtils.formatDuration(pos));
+                    tvMiniTotalTime.setText(FormatUtils.formatDuration(duration));
+                }
+            }
+            miniHandler.postDelayed(this, 120L);
+        }
+    };
 
     // Floating Popup Video Player
     private View mainRootContainer;
@@ -101,14 +124,26 @@ public class MainActivity extends AppCompatActivity implements FloatingVideoMana
         mainRootContainer = findViewById(R.id.mainRootContainer);
         miniPlayerCard = findViewById(R.id.miniPlayerCard);
         ivMiniArt = findViewById(R.id.ivMiniArt);
+        tvMiniStatusBadge = findViewById(R.id.tvMiniStatusBadge);
         tvMiniTitle = findViewById(R.id.tvMiniTitle);
         tvMiniArtist = findViewById(R.id.tvMiniArtist);
+        tvMiniCurrentTime = findViewById(R.id.tvMiniCurrentTime);
+        tvMiniTotalTime = findViewById(R.id.tvMiniTotalTime);
+        btnMiniPrev = findViewById(R.id.btnMiniPrev);
         btnMiniPlayPause = findViewById(R.id.btnMiniPlayPause);
+        btnMiniNext = findViewById(R.id.btnMiniNext);
+        spectrumSeekBarMini = findViewById(R.id.spectrumSeekBarMini);
 
         miniPlayerCard.setOnClickListener(v -> {
             Intent intent = new Intent(this, AudioPlayerActivity.class);
             intent.setFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP);
             startActivity(intent);
+        });
+
+        btnMiniPrev.setOnClickListener(v -> {
+            if (mediaController != null && mediaController.hasPreviousMediaItem()) {
+                mediaController.seekToPreviousMediaItem();
+            }
         });
 
         btnMiniPlayPause.setOnClickListener(v -> {
@@ -118,6 +153,18 @@ public class MainActivity extends AppCompatActivity implements FloatingVideoMana
             } else {
                 closeFloatingVideoPlayer();
                 mediaController.play();
+            }
+        });
+
+        btnMiniNext.setOnClickListener(v -> {
+            if (mediaController != null && mediaController.hasNextMediaItem()) {
+                mediaController.seekToNextMediaItem();
+            }
+        });
+
+        spectrumSeekBarMini.setOnSeekListener(positionMs -> {
+            if (mediaController != null) {
+                mediaController.seekTo(positionMs);
             }
         });
 
@@ -379,7 +426,11 @@ public class MainActivity extends AppCompatActivity implements FloatingVideoMana
 
     private void bindMiniPlayer() {
         if (mediaController == null) return;
+        spectrumSeekBarMini.reloadSpectrumStyle();
+        spectrumSeekBarMini.attachAudioSession(PlaybackService.getCurrentAudioSessionId());
         updateMiniPlayerUI();
+        miniHandler.removeCallbacks(miniProgressRunnable);
+        miniHandler.post(miniProgressRunnable);
         mediaController.addListener(new Player.Listener() {
             @Override
             public void onIsPlayingChanged(boolean isPlaying) {
@@ -399,10 +450,13 @@ public class MainActivity extends AppCompatActivity implements FloatingVideoMana
             return;
         }
         miniPlayerCard.setVisibility(View.VISIBLE);
+        spectrumSeekBarMini.reloadSpectrumStyle();
+        boolean playing = mediaController.isPlaying();
+        tvMiniStatusBadge.setText(playing ? "SEDANG DIPUTAR • SPECTRUM" : "DIJEDA • SPECTRUM");
         MediaMetadata meta = mediaController.getMediaMetadata();
         tvMiniTitle.setText(meta.title != null ? meta.title : "Now Playing");
         tvMiniArtist.setText(meta.artist != null ? meta.artist : "AR Media Player");
-        btnMiniPlayPause.setImageResource(mediaController.isPlaying() ? R.drawable.ic_pause : R.drawable.ic_play);
+        btnMiniPlayPause.setImageResource(playing ? R.drawable.ic_pause : R.drawable.ic_play);
 
         MediaItem item = mediaController.getCurrentMediaItem();
         if (item != null && item.localConfiguration != null) {
@@ -422,6 +476,8 @@ public class MainActivity extends AppCompatActivity implements FloatingVideoMana
 
     @Override
     protected void onStop() {
+        miniHandler.removeCallbacks(miniProgressRunnable);
+        spectrumSeekBarMini.releaseVisualizer();
         FloatingVideoManager.clearListener(this);
         if (floatingExoPlayer != null && floatingExoPlayer.isPlaying()) {
             saveFloatingVideoProgress();
