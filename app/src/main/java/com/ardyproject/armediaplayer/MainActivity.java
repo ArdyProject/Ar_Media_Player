@@ -15,6 +15,7 @@ import android.widget.TextView;
 
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
+import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.content.ContextCompat;
 import androidx.fragment.app.Fragment;
@@ -43,10 +44,13 @@ import java.util.concurrent.Executors;
 
 public class MainActivity extends AppCompatActivity {
 
+    private static final String KEY_ACTIVE_TAB = "active_tab_tag";
     private static final String TAG_AUDIO = "tab_audio";
     private static final String TAG_VIDEO = "tab_video";
     private static final String TAG_SETTINGS = "tab_settings";
 
+    private String currentTabTag = TAG_AUDIO;
+    private BottomNavigationView bottomNav;
     private View miniPlayerCard;
     private ImageView ivMiniArt;
     private TextView tvMiniTitle, tvMiniArtist;
@@ -93,7 +97,15 @@ public class MainActivity extends AppCompatActivity {
             }
         });
 
-        BottomNavigationView bottomNav = findViewById(R.id.bottomNavigation);
+        bottomNav = findViewById(R.id.bottomNavigation);
+
+        if (savedInstanceState != null) {
+            currentTabTag = savedInstanceState.getString(KEY_ACTIVE_TAB, TAG_AUDIO);
+        }
+
+        showTab(currentTabTag);
+        syncBottomNavSelection(currentTabTag);
+
         bottomNav.setOnItemSelectedListener(item -> {
             int id = item.getItemId();
             if (id == R.id.menu_audio) {
@@ -109,23 +121,30 @@ public class MainActivity extends AppCompatActivity {
             return false;
         });
 
-        if (savedInstanceState == null) {
-            showTab(TAG_AUDIO);
-        } else {
-            int selectedItemId = bottomNav.getSelectedItemId();
-            if (selectedItemId == R.id.menu_video) {
-                showTab(TAG_VIDEO);
-            } else if (selectedItemId == R.id.menu_settings) {
-                showTab(TAG_SETTINGS);
-            } else {
-                showTab(TAG_AUDIO);
-            }
-        }
-
         requestMediaPermissions();
     }
 
+    @Override
+    protected void onSaveInstanceState(@NonNull Bundle outState) {
+        outState.putString(KEY_ACTIVE_TAB, currentTabTag);
+        super.onSaveInstanceState(outState);
+    }
+
+    private void syncBottomNavSelection(String tag) {
+        if (bottomNav == null) return;
+        int menuId = R.id.menu_audio;
+        if (TAG_VIDEO.equals(tag)) {
+            menuId = R.id.menu_video;
+        } else if (TAG_SETTINGS.equals(tag)) {
+            menuId = R.id.menu_settings;
+        }
+        if (bottomNav.getSelectedItemId() != menuId) {
+            bottomNav.setSelectedItemId(menuId);
+        }
+    }
+
     private void showTab(String targetTag) {
+        currentTabTag = targetTag;
         FragmentManager fm = getSupportFragmentManager();
         FragmentTransaction tx = fm.beginTransaction();
 
@@ -151,7 +170,7 @@ public class MainActivity extends AppCompatActivity {
             tx.show(target);
         }
 
-        tx.commitAllowingStateLoss();
+        tx.commitNowAllowingStateLoss();
     }
 
     @Override
