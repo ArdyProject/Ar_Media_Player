@@ -1,10 +1,16 @@
 package com.ardyproject.armediaplayer.player;
 
+import android.app.PendingIntent;
 import android.app.PictureInPictureParams;
+import android.app.RemoteAction;
+import android.content.BroadcastReceiver;
 import android.content.ComponentName;
 import android.content.Context;
+import android.content.Intent;
+import android.content.IntentFilter;
 import android.content.pm.ActivityInfo;
 import android.content.res.Configuration;
+import android.graphics.drawable.Icon;
 import android.media.AudioManager;
 import android.os.Build;
 import android.os.Bundle;
@@ -19,7 +25,9 @@ import android.widget.ImageButton;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.RequiresApi;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.content.ContextCompat;
 import androidx.media3.common.MediaItem;
 import androidx.media3.common.Player;
 import androidx.media3.exoplayer.ExoPlayer;
@@ -48,6 +56,12 @@ public class VideoPlayerActivity extends AppCompatActivity implements SleepTimer
     public static final String EXTRA_VIDEO_INDEX = "extra_video_index";
     public static final String EXTRA_START_POSITION_MS = "extra_start_position_ms";
 
+    private static final String ACTION_PIP_CONTROL = "com.ardyproject.armediaplayer.ACTION_PIP_CONTROL";
+    private static final String EXTRA_PIP_CONTROL_TYPE = "pip_control_type";
+    private static final int PIP_CONTROL_PREV = 1;
+    private static final int PIP_CONTROL_PLAY_PAUSE = 2;
+    private static final int PIP_CONTROL_NEXT = 3;
+
     private PlayerView playerView;
     private ExoPlayer exoPlayer;
     private TextView tvVideoTitle, tvGestureIndicator, tvCurrentTime, tvTotalTime;
@@ -67,6 +81,37 @@ public class VideoPlayerActivity extends AppCompatActivity implements SleepTimer
     private boolean isHorizontalSeeking = false;
     private long seekStartPositionMs = 0L;
     private long pendingSeekTargetMs = -1L;
+
+    private final BroadcastReceiver pipActionReceiver = new BroadcastReceiver() {
+        @Override
+        public void onReceive(Context context, Intent intent) {
+            if (intent == null || !ACTION_PIP_CONTROL.equals(intent.getAction()) || exoPlayer == null) {
+                return;
+            }
+            int type = intent.getIntExtra(EXTRA_PIP_CONTROL_TYPE, 0);
+            if (type == PIP_CONTROL_PLAY_PAUSE) {
+                if (exoPlayer.isPlaying()) {
+                    exoPlayer.pause();
+                } else {
+                    stopBackgroundMusic();
+                    exoPlayer.play();
+                }
+                updatePipParams();
+            } else if (type == PIP_CONTROL_PREV) {
+                if (exoPlayer.hasPreviousMediaItem()) {
+                    saveCurrentVideoProgress();
+                    exoPlayer.seekToPreviousMediaItem();
+                } else {
+                    exoPlayer.seekTo(0L);
+                }
+            } else if (type == PIP_CONTROL_NEXT) {
+                if (exoPlayer.hasNextMediaItem()) {
+                    saveCurrentVideoProgress();
+                    exoPlayer.seekToNextMediaItem();
+                }
+            }
+        }
+    };
 
     private final Runnable progressRunnable = new Runnable() {
         @Override
@@ -95,6 +140,13 @@ public class VideoPlayerActivity extends AppCompatActivity implements SleepTimer
         // Close any existing floating popup and stop background music
         FloatingVideoManager.requestClose();
         stopBackgroundMusic();
+
+        ContextCompat.registerReceiver(
+                this,
+                pipActionReceiver,
+                new IntentFilter(ACTION_PIP_CONTROL),
+                ContextCompat.RECEIVER_NOT_EXPORTED
+        );
 
         playerView = findViewById(R.id.playerView);
         tvVideoTitle = findViewById(R.id.tvVideoTitle);
@@ -266,12 +318,14 @@ public class VideoPlayerActivity extends AppCompatActivity implements SleepTimer
 
         spectrumSeekBar.reloadSpectrumStyle();
         spectrumSeekBar.attachAudioSession(exoPlayer.getAudioSessionId());
+        updatePipParams();
 
         exoPlayer.addListener(new Player.Listener() {
             @Override
             public void onIsPlayingChanged(boolean isPlaying) {
                 btnPlayPause.setImageResource(isPlaying ? R.drawable.ic_pause : R.drawable.ic_play);
                 updateKeepScreenOn(isPlaying);
+                updatePipParams();
                 if (isPlaying) {
                     stopBackgroundMusic();
                 }
@@ -285,12 +339,14 @@ public class VideoPlayerActivity extends AppCompatActivity implements SleepTimer
                     tvVideoTitle.setText(videoQueue.get(idx).getTitle());
                     saveCurrentVideoProgress();
                 }
+                updatePipParams();
             }
 
             @Override
             public void onPlaybackStateChanged(int playbackState) {
                 if (playbackState == Player.STATE_ENDED) {
                     updateKeepScreenOn(false);
+                    updatePipParams();
                     saveCurrentVideoProgress();
                     if (!ThemeManager.isAutoNextEnabled(VideoPlayerActivity.this)) {
                         exoPlayer.pause();
@@ -438,12 +494,79 @@ public class VideoPlayerActivity extends AppCompatActivity implements SleepTimer
         showGestureText("Volume: " + pct + "%");
     }
 
+    @RequiresApi(api = Build.VERSION_CODES.O)
+    private PictureInPictureParams buildPipParams() {
+        boolean isPlaying = exoPlayer != null && exoPlayer.isPlaying();
+        ArrayList<RemoteAction> actions = new ArrayList<>();
+
+        Intent prevIntent = new Intent(ACTION_PIP_CONTROL)
+                .setPackage(getPackageName())
+                .putExtra(EXTRA_PIP_CONTROL_TYPE, PIP_CONTROL_PREV);
+        PendingIntent prevPending = PendingIntent.getBroadcast(
+                this,
+                PIP_CONTROL_PREV,
+                prevIntent,
+                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
+        );
+        actions.add(new RemoteAction(
+                Icon.createWithResource(this, R.drawable.ic_prev),
+                "Previous",
+                "Previous Video",
+                prevPending
+        ));
+
+        Intent playPauseIntent = new Intent(ACTION_PIP_CONTROL)
+                .setPackage(getPackageName())
+                .putExtra(EXTRA_PIP_CONTROL_TYPE, PIP_CONTROL_PLAY_PAUSE);
+        PendingIntent playPausePending = PendingIntent.getBroadcast(
+                this,
+                PIP_CONTROL_PLAY_PAUSE,
+                playPauseIntent,
+                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
+        );
+        int iconRes = isPlaying ? R.drawable.ic_pause : R.drawable.ic_play;
+        String label = isPlaying ? "Pause" : "Play";
+        actions.add(new RemoteAction(
+                Icon.createWithResource(this, iconRes),
+                label,
+                label + " Video",
+                playPausePending
+        ));
+
+        Intent nextIntent = new Intent(ACTION_PIP_CONTROL)
+                .setPackage(getPackageName())
+                .putExtra(EXTRA_PIP_CONTROL_TYPE, PIP_CONTROL_NEXT);
+        PendingIntent nextPending = PendingIntent.getBroadcast(
+                this,
+                PIP_CONTROL_NEXT,
+                nextIntent,
+                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
+        );
+        actions.add(new RemoteAction(
+                Icon.createWithResource(this, R.drawable.ic_next),
+                "Next",
+                "Next Video",
+                nextPending
+        ));
+
+        return new PictureInPictureParams.Builder()
+                .setAspectRatio(new Rational(16, 9))
+                .setActions(actions)
+                .build();
+    }
+
+    private void updatePipParams() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            try {
+                setPictureInPictureParams(buildPipParams());
+            } catch (Exception ignored) {
+            }
+        }
+    }
+
     private void enterPipMode() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            PictureInPictureParams params = new PictureInPictureParams.Builder()
-                    .setAspectRatio(new Rational(16, 9))
-                    .build();
-            enterPictureInPictureMode(params);
+            enterPictureInPictureMode(buildPipParams());
         }
     }
 
@@ -453,6 +576,7 @@ public class VideoPlayerActivity extends AppCompatActivity implements SleepTimer
         int vis = isInPictureInPictureMode ? View.GONE : View.VISIBLE;
         videoTopOverlay.setVisibility(vis);
         videoBottomOverlay.setVisibility(vis);
+        updatePipParams();
     }
 
     private void updateSleepButtonState() {
@@ -504,6 +628,10 @@ public class VideoPlayerActivity extends AppCompatActivity implements SleepTimer
 
     @Override
     protected void onDestroy() {
+        try {
+            unregisterReceiver(pipActionReceiver);
+        } catch (Exception ignored) {
+        }
         SleepTimerManager.removeListener(this);
         updateKeepScreenOn(false);
         saveCurrentVideoProgress();
