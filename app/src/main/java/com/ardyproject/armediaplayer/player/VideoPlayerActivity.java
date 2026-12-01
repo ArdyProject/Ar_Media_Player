@@ -35,13 +35,14 @@ import com.ardyproject.armediaplayer.service.PlaybackService;
 import com.ardyproject.armediaplayer.theme.ThemeManager;
 import com.ardyproject.armediaplayer.ui.AudioSpectrumSeekBar;
 import com.ardyproject.armediaplayer.utils.FormatUtils;
+import com.ardyproject.armediaplayer.utils.SleepTimerManager;
 import com.google.common.util.concurrent.ListenableFuture;
 import com.google.common.util.concurrent.MoreExecutors;
 
 import java.util.ArrayList;
 import java.util.List;
 
-public class VideoPlayerActivity extends AppCompatActivity {
+public class VideoPlayerActivity extends AppCompatActivity implements SleepTimerManager.SleepTimerListener {
 
     public static final String EXTRA_VIDEO_QUEUE = "extra_video_queue";
     public static final String EXTRA_VIDEO_INDEX = "extra_video_index";
@@ -51,7 +52,7 @@ public class VideoPlayerActivity extends AppCompatActivity {
     private ExoPlayer exoPlayer;
     private TextView tvVideoTitle, tvGestureIndicator, tvCurrentTime, tvTotalTime;
     private View videoTopOverlay, videoBottomOverlay;
-    private ImageButton btnPlayPause;
+    private ImageButton btnPlayPause, btnVideoSleepTimer;
     private AudioSpectrumSeekBar spectrumSeekBar;
 
     private final ArrayList<MediaItemModel> videoQueue = new ArrayList<>();
@@ -106,6 +107,7 @@ public class VideoPlayerActivity extends AppCompatActivity {
         spectrumSeekBar = findViewById(R.id.spectrumSeekBarVideo);
 
         ImageButton btnBack = findViewById(R.id.btnVideoBack);
+        btnVideoSleepTimer = findViewById(R.id.btnVideoSleepTimer);
         ImageButton btnRotate = findViewById(R.id.btnVideoRotate);
         ImageButton btnPopup = findViewById(R.id.btnVideoPopup);
         ImageButton btnPip = findViewById(R.id.btnVideoPip);
@@ -126,6 +128,8 @@ public class VideoPlayerActivity extends AppCompatActivity {
         explicitStartPosMs = getIntent().getLongExtra(EXTRA_START_POSITION_MS, -1L);
 
         btnBack.setOnClickListener(v -> finish());
+        btnVideoSleepTimer.setOnClickListener(v -> SleepTimerManager.showSleepTimerDialog(this, this::updateSleepButtonState));
+        updateSleepButtonState();
         btnRotate.setOnClickListener(v -> toggleScreenOrientation());
         btnPopup.setOnClickListener(v -> openInFloatingPopup());
         btnPip.setOnClickListener(v -> enterPipMode());
@@ -451,9 +455,37 @@ public class VideoPlayerActivity extends AppCompatActivity {
         videoBottomOverlay.setVisibility(vis);
     }
 
+    private void updateSleepButtonState() {
+        if (btnVideoSleepTimer == null) return;
+        if (SleepTimerManager.isRunning()) {
+            btnVideoSleepTimer.setColorFilter(0xFF38BDF8);
+            btnVideoSleepTimer.setAlpha(1.0f);
+        } else {
+            btnVideoSleepTimer.clearColorFilter();
+            btnVideoSleepTimer.setAlpha(0.65f);
+        }
+    }
+
+    @Override
+    public void onSleepTimerTick(long remainingMs) {
+        updateSleepButtonState();
+    }
+
+    @Override
+    public void onSleepTimerFinished() {
+        updateSleepButtonState();
+        if (exoPlayer != null && exoPlayer.isPlaying()) {
+            exoPlayer.pause();
+        }
+        updateKeepScreenOn(false);
+        showTemporaryIndicator("Waktu tidur selesai");
+    }
+
     @Override
     protected void onResume() {
         super.onResume();
+        SleepTimerManager.addListener(this);
+        updateSleepButtonState();
         updateKeepScreenOn(exoPlayer != null && exoPlayer.isPlaying());
     }
 
@@ -472,6 +504,7 @@ public class VideoPlayerActivity extends AppCompatActivity {
 
     @Override
     protected void onDestroy() {
+        SleepTimerManager.removeListener(this);
         updateKeepScreenOn(false);
         saveCurrentVideoProgress();
         handler.removeCallbacks(progressRunnable);

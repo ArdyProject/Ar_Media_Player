@@ -55,6 +55,14 @@
                 android:textStyle="bold" />
 
             <ImageButton
+                android:id="@+id/btnSleepTimerAudio"
+                android:layout_width="44dp"
+                android:layout_height="44dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="Sleep Timer"
+                android:src="@drawable/ic_sleep" />
+
+            <ImageButton
                 android:id="@+id/btnShuffleAudio"
                 android:layout_width="44dp"
                 android:layout_height="44dp"

@@ -36,6 +36,7 @@ import com.ardyproject.armediaplayer.ui.AudioSpectrumSeekBar;
 import com.ardyproject.armediaplayer.ui.LyricsAdapter;
 import com.ardyproject.armediaplayer.utils.FormatUtils;
 import com.ardyproject.armediaplayer.utils.LrcParser;
+import com.ardyproject.armediaplayer.utils.SleepTimerManager;
 import com.ardyproject.armediaplayer.utils.ThumbnailLoader;
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.floatingactionbutton.FloatingActionButton;
@@ -46,7 +47,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.Executors;
 
-public class AudioPlayerActivity extends AppCompatActivity {
+public class AudioPlayerActivity extends AppCompatActivity implements SleepTimerManager.SleepTimerListener {
 
     public static final String EXTRA_QUEUE = "extra_queue";
     public static final String EXTRA_INDEX = "extra_index";
@@ -56,7 +57,7 @@ public class AudioPlayerActivity extends AppCompatActivity {
     private TextView tvTitle, tvArtist, tvCurrentTime, tvTotalTime, tvVisualizerStatus, tvNoLyricsHint;
     private AudioSpectrumSeekBar spectrumSeekBar;
     private FloatingActionButton fabPlayPause;
-    private ImageButton btnShuffleAudio;
+    private ImageButton btnShuffleAudio, btnSleepTimerAudio;
     private View lyricsOverlayCard;
     private RecyclerView rvLyrics;
     private LyricsAdapter lyricsAdapter;
@@ -139,6 +140,7 @@ public class AudioPlayerActivity extends AppCompatActivity {
         tvVisualizerStatus = findViewById(R.id.tvVisualizerStatus);
         spectrumSeekBar = findViewById(R.id.spectrumSeekBarAudio);
         fabPlayPause = findViewById(R.id.fabPlayPauseAudio);
+        btnSleepTimerAudio = findViewById(R.id.btnSleepTimerAudio);
         btnShuffleAudio = findViewById(R.id.btnShuffleAudio);
         lyricsOverlayCard = findViewById(R.id.lyricsOverlayCard);
         tvNoLyricsHint = findViewById(R.id.tvNoLyricsHint);
@@ -161,6 +163,7 @@ public class AudioPlayerActivity extends AppCompatActivity {
         rvLyrics.setAdapter(lyricsAdapter);
 
         btnBack.setOnClickListener(v -> finish());
+        btnSleepTimerAudio.setOnClickListener(v -> SleepTimerManager.showSleepTimerDialog(this, this::updateShuffleAndStatusUI));
         parseIntentQueue();
 
         fabPlayPause.setOnClickListener(v -> {
@@ -322,6 +325,7 @@ public class AudioPlayerActivity extends AppCompatActivity {
     @Override
     protected void onStart() {
         super.onStart();
+        SleepTimerManager.addListener(this);
         SessionToken sessionToken = new SessionToken(this, new ComponentName(this, PlaybackService.class));
         controllerFuture = new MediaController.Builder(this, sessionToken).buildAsync();
         controllerFuture.addListener(() -> {
@@ -390,21 +394,50 @@ public class AudioPlayerActivity extends AppCompatActivity {
         handler.post(progressRunnable);
     }
 
+    @Override
+    public void onSleepTimerTick(long remainingMs) {
+        updateShuffleAndStatusUI();
+    }
+
+    @Override
+    public void onSleepTimerFinished() {
+        if (mediaController != null && mediaController.isPlaying()) {
+            mediaController.pause();
+        }
+        updateShuffleAndStatusUI();
+        Toast.makeText(this, "Waktu tidur selesai — pemutaran dijeda", Toast.LENGTH_LONG).show();
+    }
+
     private void updateShuffleAndStatusUI() {
+        TypedValue tv = new TypedValue();
+        getTheme().resolveAttribute(androidx.appcompat.R.attr.colorPrimary, tv, true);
+
         boolean shuffleOn = mediaController != null && mediaController.getShuffleModeEnabled();
         if (shuffleOn) {
-            TypedValue tv = new TypedValue();
-            getTheme().resolveAttribute(androidx.appcompat.R.attr.colorPrimary, tv, true);
             btnShuffleAudio.setColorFilter(tv.data);
             btnShuffleAudio.setAlpha(1.0f);
         } else {
             btnShuffleAudio.clearColorFilter();
             btnShuffleAudio.setAlpha(0.55f);
         }
+
+        boolean sleepOn = SleepTimerManager.isRunning();
+        if (btnSleepTimerAudio != null) {
+            if (sleepOn) {
+                btnSleepTimerAudio.setColorFilter(tv.data);
+                btnSleepTimerAudio.setAlpha(1.0f);
+            } else {
+                btnSleepTimerAudio.clearColorFilter();
+                btnSleepTimerAudio.setAlpha(0.60f);
+            }
+        }
+
         String specLabel = ThemeManager.getSpectrumThemeLabel(ThemeManager.getSpectrumTheme(this));
+        String sleepPart = sleepOn ? (" | Tidur: " + SleepTimerManager.formatRemainingShort()) : "";
         tvVisualizerStatus.setText("EQ: " + eqPresets[eqPresetIndex]
                 + " | Acak: " + (shuffleOn ? "ON" : "OFF")
-                + " | Spectrum: " + specLabel);
+                + " | Spectrum: " + specLabel
+                + sleepPart);
     }
 
     private void updateMetadataUI() {
@@ -434,6 +467,7 @@ public class AudioPlayerActivity extends AppCompatActivity {
 
     @Override
     protected void onStop() {
+        SleepTimerManager.removeListener(this);
         handler.removeCallbacks(progressRunnable);
         spectrumSeekBar.releaseVisualizer();
         if (controllerFuture != null) {

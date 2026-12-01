@@ -47,6 +47,15 @@
             android:textStyle="bold" />
 
         <ImageButton
+            android:id="@+id/btnVideoSleepTimer"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:layout_marginEnd="2dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="Sleep Timer"
+            android:src="@drawable/ic_sleep" />
+
+        <ImageButton
             android:id="@+id/btnVideoRotate"
             android:layout_width="40dp"
             android:layout_height="40dp"
