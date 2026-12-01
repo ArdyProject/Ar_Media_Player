@@ -3,6 +3,7 @@ package com.ardyproject.armediaplayer.player;
 import android.app.PictureInPictureParams;
 import android.content.ComponentName;
 import android.content.Context;
+import android.content.pm.ActivityInfo;
 import android.content.res.Configuration;
 import android.media.AudioManager;
 import android.os.Build;
@@ -71,6 +72,7 @@ public class VideoPlayerActivity extends AppCompatActivity {
                 long duration = exoPlayer.getDuration();
                 long pos = exoPlayer.getCurrentPosition();
                 boolean playing = exoPlayer.isPlaying();
+                updateKeepScreenOn(playing);
                 if (duration > 0) {
                     spectrumSeekBar.setProgress(pos, duration, playing);
                     tvCurrentTime.setText(FormatUtils.formatDuration(pos));
@@ -84,6 +86,7 @@ public class VideoPlayerActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        updateKeepScreenOn(true);
         setContentView(R.layout.activity_video_player);
 
         // Immediately stop any active MP3 background playback when MP4 video opens
@@ -100,6 +103,7 @@ public class VideoPlayerActivity extends AppCompatActivity {
         spectrumSeekBar = findViewById(R.id.spectrumSeekBarVideo);
 
         ImageButton btnBack = findViewById(R.id.btnVideoBack);
+        ImageButton btnRotate = findViewById(R.id.btnVideoRotate);
         ImageButton btnPip = findViewById(R.id.btnVideoPip);
         ImageButton btnPrev = findViewById(R.id.btnVideoPrev);
         ImageButton btnNext = findViewById(R.id.btnVideoNext);
@@ -117,6 +121,7 @@ public class VideoPlayerActivity extends AppCompatActivity {
         startIndex = getIntent().getIntExtra(EXTRA_VIDEO_INDEX, 0);
 
         btnBack.setOnClickListener(v -> finish());
+        btnRotate.setOnClickListener(v -> toggleScreenOrientation());
         btnPip.setOnClickListener(v -> enterPipMode());
 
         btnPlayPause.setOnClickListener(v -> {
@@ -153,6 +158,40 @@ public class VideoPlayerActivity extends AppCompatActivity {
         setupGestures();
         initializePlayer();
     }
+
+    private void updateKeepScreenOn(boolean keepOn) {
+        if (keepOn) {
+            getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        } else {
+            getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        }
+        if (playerView != null) {
+            playerView.setKeepScreenOn(keepOn);
+        }
+    }
+
+    private void toggleScreenOrientation() {
+        int currentOrientation = getResources().getConfiguration().orientation;
+        if (currentOrientation == Configuration.ORIENTATION_LANDSCAPE) {
+            setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);
+            showTemporaryIndicator("Orientasi: Portrait");
+        } else {
+            setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE);
+            showTemporaryIndicator("Orientasi: Landscape");
+        }
+    }
+
+    private void showTemporaryIndicator(String text) {
+        tvGestureIndicator.removeCallbacks(hideIndicatorRunnable);
+        showGestureText(text);
+        tvGestureIndicator.postDelayed(hideIndicatorRunnable, 900);
+    }
+
+    private final Runnable hideIndicatorRunnable = () -> {
+        if (tvGestureIndicator != null) {
+            tvGestureIndicator.setVisibility(View.GONE);
+        }
+    };
 
     private void stopBackgroundMusic() {
         PlaybackService.pauseAudioIfPlaying();
@@ -206,6 +245,7 @@ public class VideoPlayerActivity extends AppCompatActivity {
             @Override
             public void onIsPlayingChanged(boolean isPlaying) {
                 btnPlayPause.setImageResource(isPlaying ? R.drawable.ic_pause : R.drawable.ic_play);
+                updateKeepScreenOn(isPlaying);
                 if (isPlaying) {
                     stopBackgroundMusic();
                 } else {
@@ -224,6 +264,7 @@ public class VideoPlayerActivity extends AppCompatActivity {
             @Override
             public void onPlaybackStateChanged(int playbackState) {
                 if (playbackState == Player.STATE_ENDED) {
+                    updateKeepScreenOn(false);
                     saveCurrentVideoProgress();
                     if (!ThemeManager.isAutoNextEnabled(VideoPlayerActivity.this)) {
                         exoPlayer.pause();
@@ -274,8 +315,7 @@ public class VideoPlayerActivity extends AppCompatActivity {
                 long dur = Math.max(0L, exoPlayer.getDuration());
                 long target = Math.max(0L, Math.min(dur, exoPlayer.getCurrentPosition() + delta));
                 exoPlayer.seekTo(target);
-                showGestureText((delta > 0 ? "+10s  " : "-10s  ") + FormatUtils.formatDuration(target));
-                tvGestureIndicator.postDelayed(() -> tvGestureIndicator.setVisibility(View.GONE), 800);
+                showTemporaryIndicator((delta > 0 ? "+10s  " : "-10s  ") + FormatUtils.formatDuration(target));
                 return true;
             }
 
@@ -323,7 +363,7 @@ public class VideoPlayerActivity extends AppCompatActivity {
                 }
                 isHorizontalSeeking = false;
                 pendingSeekTargetMs = -1L;
-                tvGestureIndicator.postDelayed(() -> tvGestureIndicator.setVisibility(View.GONE), 850);
+                tvGestureIndicator.postDelayed(hideIndicatorRunnable, 850);
             }
             return true;
         });
@@ -380,12 +420,19 @@ public class VideoPlayerActivity extends AppCompatActivity {
     }
 
     @Override
+    protected void onResume() {
+        super.onResume();
+        updateKeepScreenOn(exoPlayer != null && exoPlayer.isPlaying());
+    }
+
+    @Override
     protected void onPause() {
         super.onPause();
         saveCurrentVideoProgress();
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N && isInPictureInPictureMode()) {
             return;
         }
+        updateKeepScreenOn(false);
         if (exoPlayer != null) {
             exoPlayer.pause();
         }
@@ -393,6 +440,7 @@ public class VideoPlayerActivity extends AppCompatActivity {
 
     @Override
     protected void onDestroy() {
+        updateKeepScreenOn(false);
         saveCurrentVideoProgress();
         handler.removeCallbacks(progressRunnable);
         spectrumSeekBar.releaseVisualizer();
