@@ -83,15 +83,26 @@ public class SpectrumBitmapRenderer {
     }
 
     private int resolveAccentColor(Context context) {
-        String theme = ThemeManager.getTheme(context);
-        if (ThemeManager.THEME_EMERALD.equals(theme)) {
-            return 0xFF10B981;
-        } else if (ThemeManager.THEME_AMOLED.equals(theme)) {
-            return 0xFFA855F7;
-        } else if (ThemeManager.THEME_LIGHT.equals(theme)) {
-            return 0xFF0284C7;
+        String theme = ThemeManager.getSelectedTheme(context);
+        switch (theme) {
+            case ThemeManager.THEME_CRIMSON:
+                return 0xFFFF2E63;
+            case ThemeManager.THEME_EMERALD:
+                return 0xFF00C896;
+            case ThemeManager.THEME_VIOLET:
+                return 0xFFB388FF;
+            case ThemeManager.THEME_AMBER:
+                return 0xFFFFB300;
+            case ThemeManager.THEME_OCEAN:
+                return 0xFF2979FF;
+            case ThemeManager.THEME_ROSE:
+                return 0xFFFF4081;
+            case ThemeManager.THEME_LIME:
+                return 0xFFC6FF00;
+            case ThemeManager.THEME_CYAN:
+            default:
+                return 0xFF00E5FF;
         }
-        return 0xFF38BDF8;
     }
 
     public Bitmap renderFrame(Context context, int width, int height, long positionMs, long durationMs, boolean isPlaying) {
