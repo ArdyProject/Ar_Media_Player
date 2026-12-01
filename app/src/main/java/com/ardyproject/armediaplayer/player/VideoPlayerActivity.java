@@ -6,6 +6,8 @@ import android.content.res.Configuration;
 import android.media.AudioManager;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.util.Rational;
 import android.view.GestureDetector;
 import android.view.MotionEvent;
@@ -26,6 +28,8 @@ import com.ardyproject.armediaplayer.data.AppDatabase;
 import com.ardyproject.armediaplayer.data.PlaybackHistoryEntity;
 import com.ardyproject.armediaplayer.model.MediaItemModel;
 import com.ardyproject.armediaplayer.theme.ThemeManager;
+import com.ardyproject.armediaplayer.ui.AudioSpectrumSeekBar;
+import com.ardyproject.armediaplayer.utils.FormatUtils;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -37,13 +41,40 @@ public class VideoPlayerActivity extends AppCompatActivity {
 
     private PlayerView playerView;
     private ExoPlayer exoPlayer;
-    private TextView tvVideoTitle, tvGestureIndicator;
-    private View videoTopOverlay;
-    private ArrayList<MediaItemModel> videoQueue = new ArrayList<>();
+    private TextView tvVideoTitle, tvGestureIndicator, tvCurrentTime, tvTotalTime;
+    private View videoTopOverlay, videoBottomOverlay;
+    private ImageButton btnPlayPause;
+    private AudioSpectrumSeekBar spectrumSeekBar;
+
+    private final ArrayList<MediaItemModel> videoQueue = new ArrayList<>();
     private int startIndex = 0;
 
     private AudioManager audioManager;
     private GestureDetector gestureDetector;
+    private final Handler handler = new Handler(Looper.getMainLooper());
+    private boolean overlaysVisible = true;
+
+    // Horizontal swipe seek tracking
+    private boolean isHorizontalSeeking = false;
+    private long seekStartPositionMs = 0L;
+    private long pendingSeekTargetMs = -1L;
+
+    private final Runnable progressRunnable = new Runnable() {
+        @Override
+        public void run() {
+            if (exoPlayer != null && !isHorizontalSeeking) {
+                long duration = exoPlayer.getDuration();
+                long pos = exoPlayer.getCurrentPosition();
+                boolean playing = exoPlayer.isPlaying();
+                if (duration > 0) {
+                    spectrumSeekBar.setProgress(pos, duration, playing);
+                    tvCurrentTime.setText(FormatUtils.formatDuration(pos));
+                    tvTotalTime.setText(FormatUtils.formatDuration(duration));
+                }
+            }
+            handler.postDelayed(this, 100);
+        }
+    };
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -53,8 +84,17 @@ public class VideoPlayerActivity extends AppCompatActivity {
         playerView = findViewById(R.id.playerView);
         tvVideoTitle = findViewById(R.id.tvVideoTitle);
         tvGestureIndicator = findViewById(R.id.tvGestureIndicator);
+        tvCurrentTime = findViewById(R.id.tvVideoCurrentTime);
+        tvTotalTime = findViewById(R.id.tvVideoTotalTime);
         videoTopOverlay = findViewById(R.id.videoTopOverlay);
+        videoBottomOverlay = findViewById(R.id.videoBottomOverlay);
+        btnPlayPause = findViewById(R.id.btnVideoPlayPause);
+        spectrumSeekBar = findViewById(R.id.spectrumSeekBarVideo);
+
+        ImageButton btnBack = findViewById(R.id.btnVideoBack);
         ImageButton btnPip = findViewById(R.id.btnVideoPip);
+        ImageButton btnPrev = findViewById(R.id.btnVideoPrev);
+        ImageButton btnNext = findViewById(R.id.btnVideoNext);
 
         audioManager = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
 
@@ -68,7 +108,36 @@ public class VideoPlayerActivity extends AppCompatActivity {
         }
         startIndex = getIntent().getIntExtra(EXTRA_VIDEO_INDEX, 0);
 
+        btnBack.setOnClickListener(v -> finish());
         btnPip.setOnClickListener(v -> enterPipMode());
+
+        btnPlayPause.setOnClickListener(v -> {
+            if (exoPlayer == null) return;
+            if (exoPlayer.isPlaying()) {
+                exoPlayer.pause();
+            } else {
+                exoPlayer.play();
+            }
+        });
+
+        btnNext.setOnClickListener(v -> {
+            if (exoPlayer != null && exoPlayer.hasNextMediaItem()) {
+                exoPlayer.seekToNextMediaItem();
+            }
+        });
+
+        btnPrev.setOnClickListener(v -> {
+            if (exoPlayer != null && exoPlayer.hasPreviousMediaItem()) {
+                exoPlayer.seekToPreviousMediaItem();
+            }
+        });
+
+        spectrumSeekBar.setOnSeekListener(positionMs -> {
+            if (exoPlayer != null) {
+                exoPlayer.seekTo(positionMs);
+            }
+        });
+
         setupGestures();
         initializePlayer();
     }
@@ -99,7 +168,14 @@ public class VideoPlayerActivity extends AppCompatActivity {
             exoPlayer.play();
         }
 
+        spectrumSeekBar.attachAudioSession(exoPlayer.getAudioSessionId());
+
         exoPlayer.addListener(new Player.Listener() {
+            @Override
+            public void onIsPlayingChanged(boolean isPlaying) {
+                btnPlayPause.setImageResource(isPlaying ? R.drawable.ic_pause : R.drawable.ic_play);
+            }
+
             @Override
             public void onMediaItemTransition(MediaItem mediaItem, int reason) {
                 int idx = exoPlayer.getCurrentMediaItemIndex();
@@ -115,17 +191,71 @@ public class VideoPlayerActivity extends AppCompatActivity {
                 }
             }
         });
+
+        handler.post(progressRunnable);
     }
 
     private void setupGestures() {
         gestureDetector = new GestureDetector(this, new GestureDetector.SimpleOnGestureListener() {
             @Override
+            public boolean onDown(@NonNull MotionEvent e) {
+                isHorizontalSeeking = false;
+                pendingSeekTargetMs = -1L;
+                if (exoPlayer != null) {
+                    seekStartPositionMs = exoPlayer.getCurrentPosition();
+                }
+                return true;
+            }
+
+            @Override
+            public boolean onSingleTapConfirmed(@NonNull MotionEvent e) {
+                toggleOverlays();
+                return true;
+            }
+
+            @Override
+            public boolean onDoubleTap(@NonNull MotionEvent e) {
+                if (exoPlayer == null) return false;
+                float halfWidth = playerView.getWidth() / 2f;
+                long delta = e.getX() < halfWidth ? -10_000L : 10_000L;
+                long dur = Math.max(0L, exoPlayer.getDuration());
+                long target = Math.max(0L, Math.min(dur, exoPlayer.getCurrentPosition() + delta));
+                exoPlayer.seekTo(target);
+                showGestureText((delta > 0 ? "+10s  " : "-10s  ") + FormatUtils.formatDuration(target));
+                tvGestureIndicator.postDelayed(() -> tvGestureIndicator.setVisibility(View.GONE), 800);
+                return true;
+            }
+
+            @Override
             public boolean onScroll(MotionEvent e1, @NonNull MotionEvent e2, float distanceX, float distanceY) {
-                if (e1 == null) return false;
-                float screenWidth = playerView.getWidth();
-                if (Math.abs(distanceY) > Math.abs(distanceX)) {
+                if (e1 == null || exoPlayer == null) return false;
+                float totalDx = e2.getX() - e1.getX();
+                float totalDy = e1.getY() - e2.getY();
+
+                if (isHorizontalSeeking || Math.abs(totalDx) > Math.abs(totalDy) && Math.abs(totalDx) > 24f) {
+                    // Horizontal swipe: scrub/skip video duration
+                    isHorizontalSeeking = true;
+                    long duration = exoPlayer.getDuration();
+                    if (duration > 0) {
+                        float width = Math.max(1, playerView.getWidth());
+                        // Full screen width swipe equals 90 seconds (or full duration if shorter)
+                        long maxSwipeRangeMs = Math.min(duration, 90_000L);
+                        long deltaMs = (long) ((totalDx / width) * maxSwipeRangeMs);
+                        pendingSeekTargetMs = Math.max(0L, Math.min(duration, seekStartPositionMs + deltaMs));
+
+                        long diffSec = (pendingSeekTargetMs - seekStartPositionMs) / 1000L;
+                        String sign = diffSec >= 0 ? "+" : "";
+                        showGestureText(sign + diffSec + "s  (" + FormatUtils.formatDuration(pendingSeekTargetMs)
+                                + " / " + FormatUtils.formatDuration(duration) + ")");
+                        spectrumSeekBar.setProgress(pendingSeekTargetMs, duration, false);
+                        tvCurrentTime.setText(FormatUtils.formatDuration(pendingSeekTargetMs));
+                    }
+                    return true;
+                } else if (Math.abs(distanceY) > Math.abs(distanceX)) {
+                    // Vertical swipe: left = brightness, right = volume
+                    float screenWidth = playerView.getWidth();
                     if (e1.getX() < screenWidth / 2f) {
-                        adjustBrightness(distanceY > 0 ? 0.05f : -0.05f);
+                        adjustBrightness(distanceY > 0 ? 0.04f : -0.04f);
                     } else {
                         adjustVolume(distanceY > 0 ? 1 : -1);
                     }
@@ -137,11 +267,28 @@ public class VideoPlayerActivity extends AppCompatActivity {
 
         playerView.setOnTouchListener((v, event) -> {
             gestureDetector.onTouchEvent(event);
-            if (event.getAction() == MotionEvent.ACTION_UP) {
-                tvGestureIndicator.postDelayed(() -> tvGestureIndicator.setVisibility(View.GONE), 800);
+            if (event.getAction() == MotionEvent.ACTION_UP || event.getAction() == MotionEvent.ACTION_CANCEL) {
+                if (isHorizontalSeeking && pendingSeekTargetMs >= 0 && exoPlayer != null) {
+                    exoPlayer.seekTo(pendingSeekTargetMs);
+                }
+                isHorizontalSeeking = false;
+                pendingSeekTargetMs = -1L;
+                tvGestureIndicator.postDelayed(() -> tvGestureIndicator.setVisibility(View.GONE), 850);
             }
-            return false;
+            return true;
         });
+    }
+
+    private void showGestureText(String text) {
+        tvGestureIndicator.setVisibility(View.VISIBLE);
+        tvGestureIndicator.setText(text);
+    }
+
+    private void toggleOverlays() {
+        overlaysVisible = !overlaysVisible;
+        int vis = overlaysVisible ? View.VISIBLE : View.GONE;
+        videoTopOverlay.setVisibility(vis);
+        videoBottomOverlay.setVisibility(vis);
     }
 
     private void adjustBrightness(float delta) {
@@ -151,9 +298,7 @@ public class VideoPlayerActivity extends AppCompatActivity {
         brightness = Math.max(0.05f, Math.min(1.0f, brightness + delta));
         lp.screenBrightness = brightness;
         getWindow().setAttributes(lp);
-
-        tvGestureIndicator.setVisibility(View.VISIBLE);
-        tvGestureIndicator.setText("Brightness: " + Math.round(brightness * 100) + "%");
+        showGestureText("Brightness: " + Math.round(brightness * 100) + "%");
     }
 
     private void adjustVolume(int direction) {
@@ -164,8 +309,7 @@ public class VideoPlayerActivity extends AppCompatActivity {
         audioManager.setStreamVolume(AudioManager.STREAM_MUSIC, nextVol, 0);
 
         int pct = Math.round((nextVol * 100f) / Math.max(1, maxVol));
-        tvGestureIndicator.setVisibility(View.VISIBLE);
-        tvGestureIndicator.setText("Volume: " + pct + "%");
+        showGestureText("Volume: " + pct + "%");
     }
 
     private void enterPipMode() {
@@ -180,8 +324,9 @@ public class VideoPlayerActivity extends AppCompatActivity {
     @Override
     public void onPictureInPictureModeChanged(boolean isInPictureInPictureMode, @NonNull Configuration newConfig) {
         super.onPictureInPictureModeChanged(isInPictureInPictureMode, newConfig);
-        videoTopOverlay.setVisibility(isInPictureInPictureMode ? View.GONE : View.VISIBLE);
-        playerView.setUseController(!isInPictureInPictureMode);
+        int vis = isInPictureInPictureMode ? View.GONE : View.VISIBLE;
+        videoTopOverlay.setVisibility(vis);
+        videoBottomOverlay.setVisibility(vis);
     }
 
     @Override
@@ -207,6 +352,8 @@ public class VideoPlayerActivity extends AppCompatActivity {
 
     @Override
     protected void onDestroy() {
+        handler.removeCallbacks(progressRunnable);
+        spectrumSeekBar.releaseVisualizer();
         if (exoPlayer != null) {
             exoPlayer.release();
             exoPlayer = null;

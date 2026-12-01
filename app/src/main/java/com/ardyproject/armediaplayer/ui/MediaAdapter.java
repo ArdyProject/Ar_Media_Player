@@ -12,6 +12,7 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.ardyproject.armediaplayer.R;
 import com.ardyproject.armediaplayer.model.MediaItemModel;
 import com.ardyproject.armediaplayer.utils.FormatUtils;
+import com.ardyproject.armediaplayer.utils.ThumbnailLoader;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -52,7 +53,9 @@ public class MediaAdapter extends RecyclerView.Adapter<MediaAdapter.MediaViewHol
         holder.tvTitle.setText(item.getTitle());
         holder.tvSubtitle.setText(item.getArtist() + " • " + item.getAlbum());
         holder.tvDuration.setText(FormatUtils.formatDuration(item.getDuration()));
-        holder.ivIcon.setImageResource(item.isVideo() ? R.drawable.ic_video : R.drawable.ic_music);
+
+        // Load real audio album art or video frame thumbnail asynchronously
+        ThumbnailLoader.loadThumbnail(holder.itemView.getContext(), item, holder.ivIcon, false);
 
         holder.itemView.setOnClickListener(v -> {
             if (listener != null) {

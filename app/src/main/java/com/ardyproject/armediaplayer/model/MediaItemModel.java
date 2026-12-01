@@ -10,17 +10,19 @@ public class MediaItemModel implements Serializable {
     private final String album;
     private final long duration;
     private final String uriString;
+    private final long albumId;
     private final long size;
     private final boolean isVideo;
 
     public MediaItemModel(long id, String title, String artist, String album,
-                          long duration, Uri uri, long size, boolean isVideo) {
+                          long duration, Uri uri, long albumId, long size, boolean isVideo) {
         this.id = id;
         this.title = title != null ? title : "Unknown";
         this.artist = artist != null ? artist : "Unknown Artist";
         this.album = album != null ? album : "Unknown Album";
         this.duration = duration;
         this.uriString = uri != null ? uri.toString() : "";
+        this.albumId = albumId;
         this.size = size;
         this.isVideo = isVideo;
     }
@@ -32,6 +34,7 @@ public class MediaItemModel implements Serializable {
     public long getDuration() { return duration; }
     public String getUriString() { return uriString; }
     public Uri getUri() { return Uri.parse(uriString); }
+    public long getAlbumId() { return albumId; }
     public long getSize() { return size; }
     public boolean isVideo() { return isVideo; }
 }

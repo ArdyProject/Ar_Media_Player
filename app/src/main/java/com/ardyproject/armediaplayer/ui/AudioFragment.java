@@ -28,21 +28,28 @@ import com.google.android.material.button.MaterialButton;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.concurrent.Executors;
 
 public class AudioFragment extends Fragment {
 
     private MediaAdapter adapter;
     private TextView tvEmptyState;
-    private final List<MediaItemModel> fullAudioList = new ArrayList<>();
+    private View layoutFolderFilterBar;
+    private TextView tvActiveFolderName;
+    private EditText etSearch;
+    private final List<MediaItemModel> activeAudioList = new ArrayList<>();
+    private Uri selectedFolderUri = null;
 
     private final ActivityResultLauncher<Uri> folderPickerLauncher =
             registerForActivityResult(new ActivityResultContracts.OpenDocumentTree(), uri -> {
                 if (uri != null && getContext() != null) {
-                    requireContext().getContentResolver().takePersistableUriPermission(
-                            uri, Intent.FLAG_GRANT_READ_URI_PERMISSION);
-                    List<MediaItemModel> safItems = MediaScanner.scanSafDirectory(requireContext(), uri, false);
-                    fullAudioList.addAll(safItems);
-                    applyFilter("");
+                    try {
+                        requireContext().getContentResolver().takePersistableUriPermission(
+                                uri, Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                    } catch (Exception ignored) {
+                    }
+                    selectedFolderUri = uri;
+                    loadFolderOnly(uri);
                 }
             });
 
@@ -54,8 +61,11 @@ public class AudioFragment extends Fragment {
 
         RecyclerView recyclerView = view.findViewById(R.id.recyclerViewMedia);
         tvEmptyState = view.findViewById(R.id.tvEmptyState);
-        EditText etSearch = view.findViewById(R.id.etSearch);
+        etSearch = view.findViewById(R.id.etSearch);
         MaterialButton btnSafFolder = view.findViewById(R.id.btnSafFolder);
+        layoutFolderFilterBar = view.findViewById(R.id.layoutFolderFilterBar);
+        tvActiveFolderName = view.findViewById(R.id.tvActiveFolderName);
+        TextView btnResetAllMedia = view.findViewById(R.id.btnResetAllMedia);
 
         recyclerView.setLayoutManager(new LinearLayoutManager(getContext()));
         adapter = new MediaAdapter((item, position) -> {
@@ -68,6 +78,11 @@ public class AudioFragment extends Fragment {
 
         btnSafFolder.setOnClickListener(v -> folderPickerLauncher.launch(null));
 
+        btnResetAllMedia.setOnClickListener(v -> {
+            selectedFolderUri = null;
+            loadAudio();
+        });
+
         etSearch.addTextChangedListener(new TextWatcher() {
             @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
             @Override public void onTextChanged(CharSequence s, int start, int before, int count) {
@@ -76,27 +91,70 @@ public class AudioFragment extends Fragment {
             @Override public void afterTextChanged(Editable s) {}
         });
 
-        loadAudio();
+        if (selectedFolderUri != null) {
+            loadFolderOnly(selectedFolderUri);
+        } else {
+            loadAudio();
+        }
         return view;
     }
 
     public void loadAudio() {
         if (getContext() == null) return;
-        fullAudioList.clear();
-        fullAudioList.addAll(MediaScanner.scanAudio(requireContext()));
-        applyFilter("");
+        if (selectedFolderUri != null) {
+            loadFolderOnly(selectedFolderUri);
+            return;
+        }
+        if (layoutFolderFilterBar != null) {
+            layoutFolderFilterBar.setVisibility(View.GONE);
+        }
+        final android.content.Context ctx = requireContext().getApplicationContext();
+        Executors.newSingleThreadExecutor().execute(() -> {
+            List<MediaItemModel> scanned = MediaScanner.scanAudio(ctx);
+            if (getActivity() != null) {
+                getActivity().runOnUiThread(() -> {
+                    activeAudioList.clear();
+                    activeAudioList.addAll(scanned);
+                    applyFilter(etSearch != null ? etSearch.getText().toString() : "");
+                });
+            }
+        });
+    }
+
+    private void loadFolderOnly(Uri treeUri) {
+        if (getContext() == null) return;
+        final android.content.Context ctx = requireContext().getApplicationContext();
+        String folderName = MediaScanner.getFolderDisplayName(ctx, treeUri);
+        if (layoutFolderFilterBar != null && tvActiveFolderName != null) {
+            layoutFolderFilterBar.setVisibility(View.VISIBLE);
+            tvActiveFolderName.setText("Folder: " + folderName);
+        }
+        Executors.newSingleThreadExecutor().execute(() -> {
+            List<MediaItemModel> folderItems = MediaScanner.scanSafDirectory(ctx, treeUri, false);
+            if (getActivity() != null) {
+                getActivity().runOnUiThread(() -> {
+                    activeAudioList.clear();
+                    activeAudioList.addAll(folderItems);
+                    applyFilter(etSearch != null ? etSearch.getText().toString() : "");
+                });
+            }
+        });
     }
 
     private void applyFilter(String query) {
         String q = query.toLowerCase(Locale.ROOT).trim();
         List<MediaItemModel> filtered = new ArrayList<>();
-        for (MediaItemModel item : fullAudioList) {
+        for (MediaItemModel item : activeAudioList) {
             if (q.isEmpty() || item.getTitle().toLowerCase(Locale.ROOT).contains(q)
                     || item.getArtist().toLowerCase(Locale.ROOT).contains(q)) {
                 filtered.add(item);
             }
         }
-        adapter.setItems(filtered);
-        tvEmptyState.setVisibility(filtered.isEmpty() ? View.VISIBLE : View.GONE);
+        if (adapter != null) {
+            adapter.setItems(filtered);
+        }
+        if (tvEmptyState != null) {
+            tvEmptyState.setVisibility(filtered.isEmpty() ? View.VISIBLE : View.GONE);
+        }
     }
 }
