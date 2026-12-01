@@ -72,7 +72,6 @@ public class ThumbnailLoader {
         Uri uri = item.getUri();
         if (uri == null) return null;
 
-        // 1. Try system content thumbnail API on Android Q+
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && "content".equalsIgnoreCase(uri.getScheme())) {
             try {
                 Bitmap thumb = context.getContentResolver().loadThumbnail(
@@ -82,7 +81,6 @@ public class ThumbnailLoader {
             }
         }
 
-        // 2. For Audio: try Album Art URI if albumId > 0
         if (!item.isVideo() && item.getAlbumId() > 0) {
             try {
                 Uri albumArtUri = ContentUris.withAppendedId(
@@ -97,7 +95,6 @@ public class ThumbnailLoader {
             }
         }
 
-        // 3. Fallback: MediaMetadataRetriever (embedded art for audio or keyframe for video)
         MediaMetadataRetriever retriever = new MediaMetadataRetriever();
         try {
             retriever.setDataSource(context, uri);

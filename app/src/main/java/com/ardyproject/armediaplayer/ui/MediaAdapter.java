@@ -4,6 +4,7 @@ import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.ImageView;
+import android.widget.ProgressBar;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
@@ -54,7 +55,19 @@ public class MediaAdapter extends RecyclerView.Adapter<MediaAdapter.MediaViewHol
         holder.tvSubtitle.setText(item.getArtist() + " • " + item.getAlbum());
         holder.tvDuration.setText(FormatUtils.formatDuration(item.getDuration()));
 
-        // Load real audio album art or video frame thumbnail asynchronously
+        if (item.isVideo()) {
+            holder.pbVideoWatchProgress.setVisibility(View.VISIBLE);
+            long dur = item.getDuration();
+            long watched = item.getWatchPositionMs();
+            int pct = 0;
+            if (dur > 0 && watched > 0) {
+                pct = (int) Math.min(100L, Math.max(1L, (watched * 100L) / dur));
+            }
+            holder.pbVideoWatchProgress.setProgress(pct);
+        } else {
+            holder.pbVideoWatchProgress.setVisibility(View.GONE);
+        }
+
         ThumbnailLoader.loadThumbnail(holder.itemView.getContext(), item, holder.ivIcon, false);
 
         holder.itemView.setOnClickListener(v -> {
@@ -74,6 +87,7 @@ public class MediaAdapter extends RecyclerView.Adapter<MediaAdapter.MediaViewHol
         final TextView tvTitle;
         final TextView tvSubtitle;
         final TextView tvDuration;
+        final ProgressBar pbVideoWatchProgress;
 
         MediaViewHolder(@NonNull View itemView) {
             super(itemView);
@@ -81,6 +95,7 @@ public class MediaAdapter extends RecyclerView.Adapter<MediaAdapter.MediaViewHol
             tvTitle = itemView.findViewById(R.id.tvMediaTitle);
             tvSubtitle = itemView.findViewById(R.id.tvMediaSubtitle);
             tvDuration = itemView.findViewById(R.id.tvMediaDuration);
+            pbVideoWatchProgress = itemView.findViewById(R.id.pbVideoWatchProgress);
         }
     }
 }

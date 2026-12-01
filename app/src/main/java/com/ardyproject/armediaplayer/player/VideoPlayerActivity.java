@@ -1,6 +1,7 @@
 package com.ardyproject.armediaplayer.player;
 
 import android.app.PictureInPictureParams;
+import android.content.ComponentName;
 import android.content.Context;
 import android.content.res.Configuration;
 import android.media.AudioManager;
@@ -21,15 +22,20 @@ import androidx.appcompat.app.AppCompatActivity;
 import androidx.media3.common.MediaItem;
 import androidx.media3.common.Player;
 import androidx.media3.exoplayer.ExoPlayer;
+import androidx.media3.session.MediaController;
+import androidx.media3.session.SessionToken;
 import androidx.media3.ui.PlayerView;
 
 import com.ardyproject.armediaplayer.R;
 import com.ardyproject.armediaplayer.data.AppDatabase;
 import com.ardyproject.armediaplayer.data.PlaybackHistoryEntity;
 import com.ardyproject.armediaplayer.model.MediaItemModel;
+import com.ardyproject.armediaplayer.service.PlaybackService;
 import com.ardyproject.armediaplayer.theme.ThemeManager;
 import com.ardyproject.armediaplayer.ui.AudioSpectrumSeekBar;
 import com.ardyproject.armediaplayer.utils.FormatUtils;
+import com.google.common.util.concurrent.ListenableFuture;
+import com.google.common.util.concurrent.MoreExecutors;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -54,7 +60,6 @@ public class VideoPlayerActivity extends AppCompatActivity {
     private final Handler handler = new Handler(Looper.getMainLooper());
     private boolean overlaysVisible = true;
 
-    // Horizontal swipe seek tracking
     private boolean isHorizontalSeeking = false;
     private long seekStartPositionMs = 0L;
     private long pendingSeekTargetMs = -1L;
@@ -80,6 +85,9 @@ public class VideoPlayerActivity extends AppCompatActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_video_player);
+
+        // Immediately stop any active MP3 background playback when MP4 video opens
+        stopBackgroundMusic();
 
         playerView = findViewById(R.id.playerView);
         tvVideoTitle = findViewById(R.id.tvVideoTitle);
@@ -116,18 +124,21 @@ public class VideoPlayerActivity extends AppCompatActivity {
             if (exoPlayer.isPlaying()) {
                 exoPlayer.pause();
             } else {
+                stopBackgroundMusic();
                 exoPlayer.play();
             }
         });
 
         btnNext.setOnClickListener(v -> {
             if (exoPlayer != null && exoPlayer.hasNextMediaItem()) {
+                saveCurrentVideoProgress();
                 exoPlayer.seekToNextMediaItem();
             }
         });
 
         btnPrev.setOnClickListener(v -> {
             if (exoPlayer != null && exoPlayer.hasPreviousMediaItem()) {
+                saveCurrentVideoProgress();
                 exoPlayer.seekToPreviousMediaItem();
             }
         });
@@ -135,11 +146,31 @@ public class VideoPlayerActivity extends AppCompatActivity {
         spectrumSeekBar.setOnSeekListener(positionMs -> {
             if (exoPlayer != null) {
                 exoPlayer.seekTo(positionMs);
+                saveCurrentVideoProgress();
             }
         });
 
         setupGestures();
         initializePlayer();
+    }
+
+    private void stopBackgroundMusic() {
+        PlaybackService.pauseAudioIfPlaying();
+        try {
+            SessionToken token = new SessionToken(this, new ComponentName(this, PlaybackService.class));
+            ListenableFuture<MediaController> future = new MediaController.Builder(this, token).buildAsync();
+            future.addListener(() -> {
+                try {
+                    MediaController controller = future.get();
+                    if (controller != null && controller.isPlaying()) {
+                        controller.pause();
+                    }
+                    MediaController.releaseFuture(future);
+                } catch (Exception ignored) {
+                }
+            }, MoreExecutors.directExecutor());
+        } catch (Exception ignored) {
+        }
     }
 
     private void initializePlayer() {
@@ -168,12 +199,18 @@ public class VideoPlayerActivity extends AppCompatActivity {
             exoPlayer.play();
         }
 
+        spectrumSeekBar.reloadSpectrumStyle();
         spectrumSeekBar.attachAudioSession(exoPlayer.getAudioSessionId());
 
         exoPlayer.addListener(new Player.Listener() {
             @Override
             public void onIsPlayingChanged(boolean isPlaying) {
                 btnPlayPause.setImageResource(isPlaying ? R.drawable.ic_pause : R.drawable.ic_play);
+                if (isPlaying) {
+                    stopBackgroundMusic();
+                } else {
+                    saveCurrentVideoProgress();
+                }
             }
 
             @Override
@@ -186,13 +223,29 @@ public class VideoPlayerActivity extends AppCompatActivity {
 
             @Override
             public void onPlaybackStateChanged(int playbackState) {
-                if (playbackState == Player.STATE_ENDED && !ThemeManager.isAutoNextEnabled(VideoPlayerActivity.this)) {
-                    exoPlayer.pause();
+                if (playbackState == Player.STATE_ENDED) {
+                    saveCurrentVideoProgress();
+                    if (!ThemeManager.isAutoNextEnabled(VideoPlayerActivity.this)) {
+                        exoPlayer.pause();
+                    }
                 }
             }
         });
 
         handler.post(progressRunnable);
+    }
+
+    private void saveCurrentVideoProgress() {
+        if (exoPlayer != null && !videoQueue.isEmpty()) {
+            int idx = exoPlayer.getCurrentMediaItemIndex();
+            if (idx >= 0 && idx < videoQueue.size()) {
+                String uri = videoQueue.get(idx).getUriString();
+                long pos = exoPlayer.getCurrentPosition();
+                AppDatabase.getInstance(this).mediaDao().savePlaybackPosition(
+                        new PlaybackHistoryEntity(uri, pos, System.currentTimeMillis())
+                );
+            }
+        }
     }
 
     private void setupGestures() {
@@ -233,12 +286,10 @@ public class VideoPlayerActivity extends AppCompatActivity {
                 float totalDy = e1.getY() - e2.getY();
 
                 if (isHorizontalSeeking || Math.abs(totalDx) > Math.abs(totalDy) && Math.abs(totalDx) > 24f) {
-                    // Horizontal swipe: scrub/skip video duration
                     isHorizontalSeeking = true;
                     long duration = exoPlayer.getDuration();
                     if (duration > 0) {
                         float width = Math.max(1, playerView.getWidth());
-                        // Full screen width swipe equals 90 seconds (or full duration if shorter)
                         long maxSwipeRangeMs = Math.min(duration, 90_000L);
                         long deltaMs = (long) ((totalDx / width) * maxSwipeRangeMs);
                         pendingSeekTargetMs = Math.max(0L, Math.min(duration, seekStartPositionMs + deltaMs));
@@ -252,7 +303,6 @@ public class VideoPlayerActivity extends AppCompatActivity {
                     }
                     return true;
                 } else if (Math.abs(distanceY) > Math.abs(distanceX)) {
-                    // Vertical swipe: left = brightness, right = volume
                     float screenWidth = playerView.getWidth();
                     if (e1.getX() < screenWidth / 2f) {
                         adjustBrightness(distanceY > 0 ? 0.04f : -0.04f);
@@ -332,16 +382,7 @@ public class VideoPlayerActivity extends AppCompatActivity {
     @Override
     protected void onPause() {
         super.onPause();
-        if (exoPlayer != null && !videoQueue.isEmpty()) {
-            int idx = exoPlayer.getCurrentMediaItemIndex();
-            if (idx >= 0 && idx < videoQueue.size()) {
-                String uri = videoQueue.get(idx).getUriString();
-                long pos = exoPlayer.getCurrentPosition();
-                AppDatabase.getInstance(this).mediaDao().savePlaybackPosition(
-                        new PlaybackHistoryEntity(uri, pos, System.currentTimeMillis())
-                );
-            }
-        }
+        saveCurrentVideoProgress();
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N && isInPictureInPictureMode()) {
             return;
         }
@@ -352,6 +393,7 @@ public class VideoPlayerActivity extends AppCompatActivity {
 
     @Override
     protected void onDestroy() {
+        saveCurrentVideoProgress();
         handler.removeCallbacks(progressRunnable);
         spectrumSeekBar.releaseVisualizer();
         if (exoPlayer != null) {

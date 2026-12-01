@@ -54,7 +54,7 @@
             android:src="@drawable/ic_pip" />
     </LinearLayout>
 
-    <!-- Center Gesture Indicator (Seek / Volume / Brightness) -->
+    <!-- Center Gesture Indicator -->
     <TextView
         android:id="@+id/tvGestureIndicator"
         android:layout_width="wrap_content"

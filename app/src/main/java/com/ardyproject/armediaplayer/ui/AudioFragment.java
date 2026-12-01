@@ -10,6 +10,7 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.EditText;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
@@ -22,12 +23,14 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.ardyproject.armediaplayer.R;
 import com.ardyproject.armediaplayer.model.MediaItemModel;
 import com.ardyproject.armediaplayer.player.AudioPlayerActivity;
+import com.ardyproject.armediaplayer.theme.ThemeManager;
 import com.ardyproject.armediaplayer.utils.MediaScanner;
 import com.google.android.material.button.MaterialButton;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Random;
 import java.util.concurrent.Executors;
 
 public class AudioFragment extends Fragment {
@@ -38,7 +41,6 @@ public class AudioFragment extends Fragment {
     private TextView tvActiveFolderName;
     private EditText etSearch;
     private final List<MediaItemModel> activeAudioList = new ArrayList<>();
-    private Uri selectedFolderUri = null;
 
     private final ActivityResultLauncher<Uri> folderPickerLauncher =
             registerForActivityResult(new ActivityResultContracts.OpenDocumentTree(), uri -> {
@@ -48,7 +50,7 @@ public class AudioFragment extends Fragment {
                                 uri, Intent.FLAG_GRANT_READ_URI_PERMISSION);
                     } catch (Exception ignored) {
                     }
-                    selectedFolderUri = uri;
+                    ThemeManager.setSavedAudioFolderUri(requireContext(), uri);
                     loadFolderOnly(uri);
                 }
             });
@@ -62,24 +64,42 @@ public class AudioFragment extends Fragment {
         RecyclerView recyclerView = view.findViewById(R.id.recyclerViewMedia);
         tvEmptyState = view.findViewById(R.id.tvEmptyState);
         etSearch = view.findViewById(R.id.etSearch);
+        MaterialButton btnShufflePlay = view.findViewById(R.id.btnShufflePlay);
         MaterialButton btnSafFolder = view.findViewById(R.id.btnSafFolder);
         layoutFolderFilterBar = view.findViewById(R.id.layoutFolderFilterBar);
         tvActiveFolderName = view.findViewById(R.id.tvActiveFolderName);
         TextView btnResetAllMedia = view.findViewById(R.id.btnResetAllMedia);
+
+        btnShufflePlay.setVisibility(View.VISIBLE);
 
         recyclerView.setLayoutManager(new LinearLayoutManager(getContext()));
         adapter = new MediaAdapter((item, position) -> {
             Intent intent = new Intent(requireContext(), AudioPlayerActivity.class);
             intent.putExtra(AudioPlayerActivity.EXTRA_QUEUE, adapter.getItems());
             intent.putExtra(AudioPlayerActivity.EXTRA_INDEX, position);
+            intent.putExtra(AudioPlayerActivity.EXTRA_SHUFFLE, false);
             startActivity(intent);
         });
         recyclerView.setAdapter(adapter);
 
+        btnShufflePlay.setOnClickListener(v -> {
+            ArrayList<MediaItemModel> list = adapter.getItems();
+            if (list.isEmpty()) {
+                Toast.makeText(requireContext(), "Tidak ada lagu untuk diputar acak", Toast.LENGTH_SHORT).show();
+                return;
+            }
+            int randomIndex = new Random().nextInt(list.size());
+            Intent intent = new Intent(requireContext(), AudioPlayerActivity.class);
+            intent.putExtra(AudioPlayerActivity.EXTRA_QUEUE, list);
+            intent.putExtra(AudioPlayerActivity.EXTRA_INDEX, randomIndex);
+            intent.putExtra(AudioPlayerActivity.EXTRA_SHUFFLE, true);
+            startActivity(intent);
+        });
+
         btnSafFolder.setOnClickListener(v -> folderPickerLauncher.launch(null));
 
         btnResetAllMedia.setOnClickListener(v -> {
-            selectedFolderUri = null;
+            ThemeManager.setSavedAudioFolderUri(requireContext(), null);
             loadAudio();
         });
 
@@ -91,18 +111,15 @@ public class AudioFragment extends Fragment {
             @Override public void afterTextChanged(Editable s) {}
         });
 
-        if (selectedFolderUri != null) {
-            loadFolderOnly(selectedFolderUri);
-        } else {
-            loadAudio();
-        }
+        loadAudio();
         return view;
     }
 
     public void loadAudio() {
         if (getContext() == null) return;
-        if (selectedFolderUri != null) {
-            loadFolderOnly(selectedFolderUri);
+        Uri savedUri = ThemeManager.getSavedAudioFolderUri(requireContext());
+        if (savedUri != null) {
+            loadFolderOnly(savedUri);
             return;
         }
         if (layoutFolderFilterBar != null) {

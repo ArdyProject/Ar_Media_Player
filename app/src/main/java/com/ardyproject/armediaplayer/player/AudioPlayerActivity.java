@@ -7,6 +7,7 @@ import android.net.Uri;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.util.TypedValue;
 import android.widget.ImageButton;
 import android.widget.ImageView;
 import android.widget.TextView;
@@ -40,11 +41,13 @@ public class AudioPlayerActivity extends AppCompatActivity {
 
     public static final String EXTRA_QUEUE = "extra_queue";
     public static final String EXTRA_INDEX = "extra_index";
+    public static final String EXTRA_SHUFFLE = "extra_shuffle";
 
     private ImageView ivFullScreenAlbumArt;
     private TextView tvTitle, tvArtist, tvCurrentTime, tvTotalTime, tvVisualizerStatus;
     private AudioSpectrumSeekBar spectrumSeekBar;
     private FloatingActionButton fabPlayPause;
+    private ImageButton btnShuffleAudio;
     private MediaController mediaController;
     private ListenableFuture<MediaController> controllerFuture;
     private final Handler handler = new Handler(Looper.getMainLooper());
@@ -52,8 +55,16 @@ public class AudioPlayerActivity extends AppCompatActivity {
     private final ArrayList<MediaItemModel> queue = new ArrayList<>();
     private int startIndex = 0;
     private boolean hasNewQueueFromIntent = false;
+    private boolean initialShuffleFromIntent = false;
     private int eqPresetIndex = 0;
     private final String[] eqPresets = {"Flat", "Bass Boost", "Vocal Clarity", "Rock / Live"};
+    private final String[] spectrumModes = {
+            ThemeManager.SPEC_BARS,
+            ThemeManager.SPEC_MIRROR,
+            ThemeManager.SPEC_RAINBOW,
+            ThemeManager.SPEC_GLOW,
+            ThemeManager.SPEC_WAVE
+    };
 
     private final Runnable progressRunnable = new Runnable() {
         @Override
@@ -86,10 +97,12 @@ public class AudioPlayerActivity extends AppCompatActivity {
         tvVisualizerStatus = findViewById(R.id.tvVisualizerStatus);
         spectrumSeekBar = findViewById(R.id.spectrumSeekBarAudio);
         fabPlayPause = findViewById(R.id.fabPlayPauseAudio);
+        btnShuffleAudio = findViewById(R.id.btnShuffleAudio);
         ImageButton btnBack = findViewById(R.id.btnBackAudio);
         ImageButton btnPrev = findViewById(R.id.btnPrevAudio);
         ImageButton btnNext = findViewById(R.id.btnNextAudio);
         MaterialButton btnEqualizer = findViewById(R.id.btnEqualizer);
+        MaterialButton btnSpectrumTheme = findViewById(R.id.btnSpectrumTheme);
         MaterialButton btnLyrics = findViewById(R.id.btnLyrics);
 
         btnBack.setOnClickListener(v -> finish());
@@ -116,6 +129,14 @@ public class AudioPlayerActivity extends AppCompatActivity {
             }
         });
 
+        btnShuffleAudio.setOnClickListener(v -> {
+            if (mediaController == null) return;
+            boolean nextShuffle = !mediaController.getShuffleModeEnabled();
+            mediaController.setShuffleModeEnabled(nextShuffle);
+            updateShuffleAndStatusUI();
+            Toast.makeText(this, nextShuffle ? "Mode Acak: AKTIF" : "Mode Acak: NONAKTIF", Toast.LENGTH_SHORT).show();
+        });
+
         spectrumSeekBar.setOnSeekListener(positionMs -> {
             if (mediaController != null) {
                 mediaController.seekTo(positionMs);
@@ -124,7 +145,7 @@ public class AudioPlayerActivity extends AppCompatActivity {
 
         btnEqualizer.setOnClickListener(v -> {
             eqPresetIndex = (eqPresetIndex + 1) % eqPresets.length;
-            tvVisualizerStatus.setText("Equalizer: " + eqPresets[eqPresetIndex] + " | Spectrum Active");
+            updateShuffleAndStatusUI();
             try {
                 int sessionId = PlaybackService.getCurrentAudioSessionId();
                 Equalizer eq = new Equalizer(0, sessionId);
@@ -136,6 +157,20 @@ public class AudioPlayerActivity extends AppCompatActivity {
                 eq.release();
             } catch (Exception ignored) {
             }
+        });
+
+        btnSpectrumTheme.setOnClickListener(v -> {
+            String current = ThemeManager.getSpectrumTheme(this);
+            int idx = 0;
+            for (int i = 0; i < spectrumModes.length; i++) {
+                if (spectrumModes[i].equals(current)) {
+                    idx = (i + 1) % spectrumModes.length;
+                    break;
+                }
+            }
+            ThemeManager.setSpectrumTheme(this, spectrumModes[idx]);
+            spectrumSeekBar.reloadSpectrumStyle();
+            updateShuffleAndStatusUI();
         });
 
         btnLyrics.setOnClickListener(v -> new AlertDialog.Builder(this)
@@ -161,6 +196,7 @@ public class AudioPlayerActivity extends AppCompatActivity {
             }
         }
         startIndex = getIntent().getIntExtra(EXTRA_INDEX, 0);
+        initialShuffleFromIntent = getIntent().getBooleanExtra(EXTRA_SHUFFLE, false);
     }
 
     @Override
@@ -192,14 +228,17 @@ public class AudioPlayerActivity extends AppCompatActivity {
                         .setMediaMetadata(metadata)
                         .build());
             }
+            mediaController.setShuffleModeEnabled(initialShuffleFromIntent);
             mediaController.setMediaItems(mediaItems, startIndex, 0L);
             mediaController.prepare();
             mediaController.play();
             hasNewQueueFromIntent = false;
         }
 
+        spectrumSeekBar.reloadSpectrumStyle();
         spectrumSeekBar.attachAudioSession(PlaybackService.getCurrentAudioSessionId());
         updateMetadataUI();
+        updateShuffleAndStatusUI();
 
         mediaController.addListener(new Player.Listener() {
             @Override
@@ -211,8 +250,30 @@ public class AudioPlayerActivity extends AppCompatActivity {
             public void onMediaItemTransition(MediaItem mediaItem, int reason) {
                 updateMetadataUI();
             }
+
+            @Override
+            public void onShuffleModeEnabledChanged(boolean shuffleModeEnabled) {
+                updateShuffleAndStatusUI();
+            }
         });
         handler.post(progressRunnable);
+    }
+
+    private void updateShuffleAndStatusUI() {
+        boolean shuffleOn = mediaController != null && mediaController.getShuffleModeEnabled();
+        if (shuffleOn) {
+            TypedValue tv = new TypedValue();
+            getTheme().resolveAttribute(androidx.appcompat.R.attr.colorPrimary, tv, true);
+            btnShuffleAudio.setColorFilter(tv.data);
+            btnShuffleAudio.setAlpha(1.0f);
+        } else {
+            btnShuffleAudio.clearColorFilter();
+            btnShuffleAudio.setAlpha(0.55f);
+        }
+        String specLabel = ThemeManager.getSpectrumThemeLabel(ThemeManager.getSpectrumTheme(this));
+        tvVisualizerStatus.setText("EQ: " + eqPresets[eqPresetIndex]
+                + " | Acak: " + (shuffleOn ? "ON" : "OFF")
+                + " | Spectrum: " + specLabel);
     }
 
     private void updateMetadataUI() {

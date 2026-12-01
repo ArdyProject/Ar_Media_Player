@@ -9,10 +9,6 @@
         android:icon="@drawable/ic_video"
         android:title="@string/nav_video" />
     <item
-        android:id="@+id/menu_playlists"
-        android:icon="@drawable/ic_playlist"
-        android:title="@string/nav_playlists" />
-    <item
         android:id="@+id/menu_settings"
         android:icon="@drawable/ic_settings"
         android:title="@string/nav_settings" />

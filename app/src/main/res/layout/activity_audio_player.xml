@@ -14,7 +14,7 @@
         android:scaleType="centerCrop"
         android:src="@drawable/ic_music" />
 
-    <!-- Gradient Dark Scrim Overlay for Legibility -->
+    <!-- Gradient Dark Scrim Overlay -->
     <View
         android:layout_width="match_parent"
         android:layout_height="match_parent"
@@ -50,16 +50,20 @@
                 android:gravity="center"
                 android:letterSpacing="0.1"
                 android:text="NOW PLAYING"
-                android:textColor="@color/accent_cyan"
+                android:textColor="?attr/colorPrimary"
                 android:textSize="13sp"
                 android:textStyle="bold" />
 
-            <View
+            <ImageButton
+                android:id="@+id/btnShuffleAudio"
                 android:layout_width="44dp"
-                android:layout_height="44dp" />
+                android:layout_height="44dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="Shuffle Mode"
+                android:src="@drawable/ic_shuffle" />
         </LinearLayout>
 
-        <!-- Spacer so the full-screen thumbnail shines clearly in upper/center viewport -->
+        <!-- Spacer so the full-screen thumbnail shines clearly -->
         <View
             android:layout_width="match_parent"
             android:layout_height="0dp"
@@ -97,8 +101,8 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
-            android:text="Equalizer: Flat | Spectrum Active"
-            android:textColor="@color/accent_cyan"
+            android:text="EQ: Flat | Shuffle: OFF | Spectrum: Bars"
+            android:textColor="?attr/colorPrimary"
             android:textSize="12sp"
             android:textStyle="bold" />
 
@@ -167,7 +171,7 @@
                 android:src="@drawable/ic_next" />
         </LinearLayout>
 
-        <!-- Equalizer & Lyrics Buttons -->
+        <!-- Equalizer, Spectrum Theme & Lyrics Buttons -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -181,15 +185,23 @@
                 style="@style/Widget.Material3.Button.TonalButton"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Equalizer"
+                android:text="EQ"
                 app:icon="@drawable/ic_equalizer" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnSpectrumTheme"
+                style="@style/Widget.Material3.Button.TonalButton"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="10dp"
+                android:text="Spectrum Style" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnLyrics"
                 style="@style/Widget.Material3.Button.TonalButton"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="14dp"
+                android:layout_marginStart="10dp"
                 android:text="Lyrics" />
         </LinearLayout>
 

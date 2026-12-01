@@ -15,10 +15,22 @@ import com.ardyproject.armediaplayer.player.AudioPlayerActivity;
 public class PlaybackService extends MediaSessionService {
     private MediaSession mediaSession;
     private ExoPlayer player;
+    private static ExoPlayer activeAudioPlayer;
     private static int currentAudioSessionId = 0;
 
     public static int getCurrentAudioSessionId() {
         return currentAudioSessionId;
+    }
+
+    public static void pauseAudioIfPlaying() {
+        if (activeAudioPlayer != null) {
+            try {
+                if (activeAudioPlayer.isPlaying()) {
+                    activeAudioPlayer.pause();
+                }
+            } catch (Exception ignored) {
+            }
+        }
     }
 
     @Override
@@ -34,6 +46,7 @@ public class PlaybackService extends MediaSessionService {
                 .setHandleAudioBecomingNoisy(true)
                 .build();
 
+        activeAudioPlayer = player;
         currentAudioSessionId = player.getAudioSessionId();
 
         Intent openPlayerIntent = new Intent(this, AudioPlayerActivity.class);
@@ -64,6 +77,7 @@ public class PlaybackService extends MediaSessionService {
 
     @Override
     public void onDestroy() {
+        activeAudioPlayer = null;
         if (mediaSession != null) {
             mediaSession.release();
             mediaSession = null;

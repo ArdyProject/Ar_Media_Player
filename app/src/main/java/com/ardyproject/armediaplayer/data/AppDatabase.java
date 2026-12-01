@@ -6,12 +6,9 @@ import androidx.room.Database;
 import androidx.room.Room;
 import androidx.room.RoomDatabase;
 
-import com.ardyproject.armediaplayer.model.PlaylistEntity;
-import com.ardyproject.armediaplayer.model.PlaylistItemEntity;
-
 @Database(
-        entities = {PlaylistEntity.class, PlaylistItemEntity.class, PlaybackHistoryEntity.class},
-        version = 1,
+        entities = {PlaybackHistoryEntity.class},
+        version = 2,
         exportSchema = false
 )
 public abstract class AppDatabase extends RoomDatabase {
@@ -24,10 +21,13 @@ public abstract class AppDatabase extends RoomDatabase {
             synchronized (AppDatabase.class) {
                 if (INSTANCE == null) {
                     INSTANCE = Room.databaseBuilder(
-                            context.getApplicationContext(),
-                            AppDatabase.class,
-                            "ar_media_player.db"
-                    ).allowMainThreadQueries().build();
+                                    context.getApplicationContext(),
+                                    AppDatabase.class,
+                                    "ar_media_player_v2.db"
+                            )
+                            .fallbackToDestructiveMigration()
+                            .allowMainThreadQueries()
+                            .build();
                 }
             }
         }

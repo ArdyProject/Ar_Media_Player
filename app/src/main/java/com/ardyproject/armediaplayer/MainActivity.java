@@ -28,7 +28,6 @@ import com.ardyproject.armediaplayer.player.AudioPlayerActivity;
 import com.ardyproject.armediaplayer.service.PlaybackService;
 import com.ardyproject.armediaplayer.theme.ThemeManager;
 import com.ardyproject.armediaplayer.ui.AudioFragment;
-import com.ardyproject.armediaplayer.ui.PlaylistsFragment;
 import com.ardyproject.armediaplayer.ui.SettingsFragment;
 import com.ardyproject.armediaplayer.ui.VideoFragment;
 import com.ardyproject.armediaplayer.utils.ThumbnailLoader;
@@ -44,7 +43,6 @@ public class MainActivity extends AppCompatActivity {
 
     private final AudioFragment audioFragment = new AudioFragment();
     private final VideoFragment videoFragment = new VideoFragment();
-    private final PlaylistsFragment playlistsFragment = new PlaylistsFragment();
     private final SettingsFragment settingsFragment = new SettingsFragment();
 
     private View miniPlayerCard;
@@ -95,9 +93,6 @@ public class MainActivity extends AppCompatActivity {
                 return true;
             } else if (id == R.id.menu_video) {
                 switchFragment(videoFragment);
-                return true;
-            } else if (id == R.id.menu_playlists) {
-                switchFragment(playlistsFragment);
                 return true;
             } else if (id == R.id.menu_settings) {
                 switchFragment(settingsFragment);

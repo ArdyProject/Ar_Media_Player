@@ -13,6 +13,7 @@ public class MediaItemModel implements Serializable {
     private final long albumId;
     private final long size;
     private final boolean isVideo;
+    private long watchPositionMs = 0L;
 
     public MediaItemModel(long id, String title, String artist, String album,
                           long duration, Uri uri, long albumId, long size, boolean isVideo) {
@@ -37,4 +38,7 @@ public class MediaItemModel implements Serializable {
     public long getAlbumId() { return albumId; }
     public long getSize() { return size; }
     public boolean isVideo() { return isVideo; }
+
+    public long getWatchPositionMs() { return watchPositionMs; }
+    public void setWatchPositionMs(long watchPositionMs) { this.watchPositionMs = watchPositionMs; }
 }

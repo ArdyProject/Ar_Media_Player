@@ -22,6 +22,7 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.ardyproject.armediaplayer.R;
 import com.ardyproject.armediaplayer.model.MediaItemModel;
 import com.ardyproject.armediaplayer.player.VideoPlayerActivity;
+import com.ardyproject.armediaplayer.theme.ThemeManager;
 import com.ardyproject.armediaplayer.utils.MediaScanner;
 import com.google.android.material.button.MaterialButton;
 
@@ -38,7 +39,6 @@ public class VideoFragment extends Fragment {
     private TextView tvActiveFolderName;
     private EditText etSearch;
     private final List<MediaItemModel> activeVideoList = new ArrayList<>();
-    private Uri selectedFolderUri = null;
 
     private final ActivityResultLauncher<Uri> folderPickerLauncher =
             registerForActivityResult(new ActivityResultContracts.OpenDocumentTree(), uri -> {
@@ -48,7 +48,7 @@ public class VideoFragment extends Fragment {
                                 uri, Intent.FLAG_GRANT_READ_URI_PERMISSION);
                     } catch (Exception ignored) {
                     }
-                    selectedFolderUri = uri;
+                    ThemeManager.setSavedVideoFolderUri(requireContext(), uri);
                     loadFolderOnly(uri);
                 }
             });
@@ -79,7 +79,7 @@ public class VideoFragment extends Fragment {
         btnSafFolder.setOnClickListener(v -> folderPickerLauncher.launch(null));
 
         btnResetAllMedia.setOnClickListener(v -> {
-            selectedFolderUri = null;
+            ThemeManager.setSavedVideoFolderUri(requireContext(), null);
             loadVideos();
         });
 
@@ -91,18 +91,21 @@ public class VideoFragment extends Fragment {
             @Override public void afterTextChanged(Editable s) {}
         });
 
-        if (selectedFolderUri != null) {
-            loadFolderOnly(selectedFolderUri);
-        } else {
-            loadVideos();
-        }
+        loadVideos();
         return view;
+    }
+
+    @Override
+    public void onResume() {
+        super.onResume();
+        loadVideos();
     }
 
     public void loadVideos() {
         if (getContext() == null) return;
-        if (selectedFolderUri != null) {
-            loadFolderOnly(selectedFolderUri);
+        Uri savedUri = ThemeManager.getSavedVideoFolderUri(requireContext());
+        if (savedUri != null) {
+            loadFolderOnly(savedUri);
             return;
         }
         if (layoutFolderFilterBar != null) {

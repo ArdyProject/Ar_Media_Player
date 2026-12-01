@@ -10,6 +10,8 @@ import android.provider.MediaStore;
 
 import androidx.documentfile.provider.DocumentFile;
 
+import com.ardyproject.armediaplayer.data.AppDatabase;
+import com.ardyproject.armediaplayer.data.MediaDao;
 import com.ardyproject.armediaplayer.model.MediaItemModel;
 
 import java.util.ArrayList;
@@ -68,6 +70,7 @@ public class MediaScanner {
         List<MediaItemModel> list = new ArrayList<>();
         ContentResolver resolver = context.getContentResolver();
         Uri collection = MediaStore.Video.Media.EXTERNAL_CONTENT_URI;
+        MediaDao dao = AppDatabase.getInstance(context).mediaDao();
 
         String[] projection = new String[]{
                 MediaStore.Video.Media._ID,
@@ -92,7 +95,12 @@ public class MediaScanner {
                     long size = cursor.getLong(sizeCol);
                     Uri contentUri = ContentUris.withAppendedId(collection, id);
 
-                    list.add(new MediaItemModel(id, title, "Local Video", "Videos", duration, contentUri, 0L, size, true));
+                    MediaItemModel item = new MediaItemModel(id, title, "Local Video", "Videos", duration, contentUri, 0L, size, true);
+                    Long savedPos = dao.getSavedPosition(item.getUriString());
+                    if (savedPos != null && savedPos > 0L) {
+                        item.setWatchPositionMs(savedPos);
+                    }
+                    list.add(item);
                 }
             }
         } catch (Exception ignored) {
@@ -101,35 +109,42 @@ public class MediaScanner {
     }
 
     public static String getFolderDisplayName(Context context, Uri treeUri) {
-        DocumentFile root = DocumentFile.fromTreeUri(context, treeUri);
-        if (root != null && root.getName() != null) {
-            return root.getName();
+        try {
+            DocumentFile root = DocumentFile.fromTreeUri(context, treeUri);
+            if (root != null && root.getName() != null) {
+                return root.getName();
+            }
+        } catch (Exception ignored) {
         }
         return "Selected Folder";
     }
 
     public static List<MediaItemModel> scanSafDirectory(Context context, Uri treeUri, boolean videoMode) {
         List<MediaItemModel> results = new ArrayList<>();
-        DocumentFile root = DocumentFile.fromTreeUri(context, treeUri);
-        if (root == null || !root.exists()) return results;
-        String folderName = root.getName() != null ? root.getName() : "Selected Folder";
-        traverseDocumentTree(context, root, folderName, videoMode, results);
+        try {
+            DocumentFile root = DocumentFile.fromTreeUri(context, treeUri);
+            if (root == null || !root.exists()) return results;
+            String folderName = root.getName() != null ? root.getName() : "Selected Folder";
+            MediaDao dao = videoMode ? AppDatabase.getInstance(context).mediaDao() : null;
+            traverseDocumentTree(context, root, folderName, videoMode, dao, results);
+        } catch (Exception ignored) {
+        }
         return results;
     }
 
     private static void traverseDocumentTree(Context context, DocumentFile dir, String folderName,
-                                             boolean videoMode, List<MediaItemModel> out) {
+                                             boolean videoMode, MediaDao dao, List<MediaItemModel> out) {
         DocumentFile[] files = dir.listFiles();
         for (DocumentFile file : files) {
             if (file.isDirectory()) {
-                traverseDocumentTree(context, file, folderName, videoMode, out);
+                traverseDocumentTree(context, file, folderName, videoMode, dao, out);
             } else if (file.isFile()) {
                 String name = file.getName() != null ? file.getName() : "Unknown";
                 String type = file.getType();
                 boolean matches = videoMode ? isVideoFile(type, name) : isAudioFile(type, name);
                 if (matches) {
                     long duration = extractDurationSafe(context, file.getUri());
-                    out.add(new MediaItemModel(
+                    MediaItemModel item = new MediaItemModel(
                             file.getUri().toString().hashCode(),
                             stripExtension(name),
                             folderName,
@@ -139,7 +154,14 @@ public class MediaScanner {
                             0L,
                             file.length(),
                             videoMode
-                    ));
+                    );
+                    if (videoMode && dao != null) {
+                        Long savedPos = dao.getSavedPosition(item.getUriString());
+                        if (savedPos != null && savedPos > 0L) {
+                            item.setWatchPositionMs(savedPos);
+                        }
+                    }
+                    out.add(item);
                 }
             }
         }

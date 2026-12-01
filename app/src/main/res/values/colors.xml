@@ -3,9 +3,24 @@
     <color name="bg_primary">#0B0F17</color>
     <color name="bg_surface">#151C2C</color>
     <color name="bg_card">#1E273B</color>
+
+    <!-- 8 App Theme Accent Colors -->
     <color name="accent_cyan">#00E5FF</color>
     <color name="accent_crimson">#FF2E63</color>
     <color name="accent_emerald">#00C896</color>
+    <color name="accent_violet">#B388FF</color>
+    <color name="accent_amber">#FFB300</color>
+    <color name="accent_ocean">#2979FF</color>
+    <color name="accent_rose">#FF4081</color>
+    <color name="accent_lime">#C6FF00</color>
+
+    <!-- Extra Theme Backgrounds -->
+    <color name="bg_violet">#100B1C</color>
+    <color name="bg_amber">#161108</color>
+    <color name="bg_ocean">#08121E</color>
+    <color name="bg_rose">#1A0B14</color>
+    <color name="bg_lime">#0E1409</color>
+
     <color name="text_primary">#F8FAFC</color>
     <color name="text_secondary">#94A3B8</color>
     <color name="divider_color">#28334A</color>
