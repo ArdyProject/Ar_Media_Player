@@ -8,7 +8,7 @@ import androidx.room.RoomDatabase;
 
 @Database(
         entities = {PlaybackHistoryEntity.class},
-        version = 2,
+        version = 3,
         exportSchema = false
 )
 public abstract class AppDatabase extends RoomDatabase {
@@ -23,7 +23,7 @@ public abstract class AppDatabase extends RoomDatabase {
                     INSTANCE = Room.databaseBuilder(
                                     context.getApplicationContext(),
                                     AppDatabase.class,
-                                    "ar_media_player_v2.db"
+                                    "ar_media_player_v3.db"
                             )
                             .fallbackToDestructiveMigration()
                             .allowMainThreadQueries()

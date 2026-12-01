@@ -133,6 +133,24 @@ public class ThemeManager {
         return getPrefs(context).getBoolean(KEY_VIDEO_RESUME, true);
     }
 
+
+    public static void setCustomLrcUri(Context context, String audioUriString, Uri lrcUri) {
+        if (audioUriString == null) return;
+        String key = "lrc_uri_" + audioUriString.hashCode();
+        if (lrcUri == null) {
+            getPrefs(context).edit().remove(key).apply();
+        } else {
+            getPrefs(context).edit().putString(key, lrcUri.toString()).apply();
+        }
+    }
+
+    public static Uri getCustomLrcUri(Context context, String audioUriString) {
+        if (audioUriString == null) return null;
+        String key = "lrc_uri_" + audioUriString.hashCode();
+        String raw = getPrefs(context).getString(key, null);
+        return raw != null ? Uri.parse(raw) : null;
+    }
+
     private static SharedPreferences getPrefs(Context context) {
         return context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
     }

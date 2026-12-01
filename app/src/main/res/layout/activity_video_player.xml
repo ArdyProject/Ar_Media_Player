@@ -50,10 +50,19 @@
             android:id="@+id/btnVideoRotate"
             android:layout_width="40dp"
             android:layout_height="40dp"
-            android:layout_marginEnd="4dp"
+            android:layout_marginEnd="2dp"
             android:background="?attr/selectableItemBackgroundBorderless"
             android:contentDescription="Rotate Screen"
             android:src="@drawable/ic_rotate" />
+
+        <ImageButton
+            android:id="@+id/btnVideoPopup"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:layout_marginEnd="2dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="Floating Popup"
+            android:src="@drawable/ic_popup" />
 
         <ImageButton
             android:id="@+id/btnVideoPip"

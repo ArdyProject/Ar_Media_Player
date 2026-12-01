@@ -45,6 +45,7 @@ public class VideoPlayerActivity extends AppCompatActivity {
 
     public static final String EXTRA_VIDEO_QUEUE = "extra_video_queue";
     public static final String EXTRA_VIDEO_INDEX = "extra_video_index";
+    public static final String EXTRA_START_POSITION_MS = "extra_start_position_ms";
 
     private PlayerView playerView;
     private ExoPlayer exoPlayer;
@@ -55,6 +56,7 @@ public class VideoPlayerActivity extends AppCompatActivity {
 
     private final ArrayList<MediaItemModel> videoQueue = new ArrayList<>();
     private int startIndex = 0;
+    private long explicitStartPosMs = -1L;
 
     private AudioManager audioManager;
     private GestureDetector gestureDetector;
@@ -89,7 +91,8 @@ public class VideoPlayerActivity extends AppCompatActivity {
         updateKeepScreenOn(true);
         setContentView(R.layout.activity_video_player);
 
-        // Immediately stop any active MP3 background playback when MP4 video opens
+        // Close any existing floating popup and stop background music
+        FloatingVideoManager.requestClose();
         stopBackgroundMusic();
 
         playerView = findViewById(R.id.playerView);
@@ -104,6 +107,7 @@ public class VideoPlayerActivity extends AppCompatActivity {
 
         ImageButton btnBack = findViewById(R.id.btnVideoBack);
         ImageButton btnRotate = findViewById(R.id.btnVideoRotate);
+        ImageButton btnPopup = findViewById(R.id.btnVideoPopup);
         ImageButton btnPip = findViewById(R.id.btnVideoPip);
         ImageButton btnPrev = findViewById(R.id.btnVideoPrev);
         ImageButton btnNext = findViewById(R.id.btnVideoNext);
@@ -119,9 +123,11 @@ public class VideoPlayerActivity extends AppCompatActivity {
             }
         }
         startIndex = getIntent().getIntExtra(EXTRA_VIDEO_INDEX, 0);
+        explicitStartPosMs = getIntent().getLongExtra(EXTRA_START_POSITION_MS, -1L);
 
         btnBack.setOnClickListener(v -> finish());
         btnRotate.setOnClickListener(v -> toggleScreenOrientation());
+        btnPopup.setOnClickListener(v -> openInFloatingPopup());
         btnPip.setOnClickListener(v -> enterPipMode());
 
         btnPlayPause.setOnClickListener(v -> {
@@ -157,6 +163,19 @@ public class VideoPlayerActivity extends AppCompatActivity {
 
         setupGestures();
         initializePlayer();
+    }
+
+    private void openInFloatingPopup() {
+        if (exoPlayer == null || videoQueue.isEmpty()) return;
+        int currentIdx = exoPlayer.getCurrentMediaItemIndex();
+        if (currentIdx < 0 || currentIdx >= videoQueue.size()) {
+            currentIdx = startIndex;
+        }
+        long currentPos = Math.max(0L, exoPlayer.getCurrentPosition());
+        saveCurrentVideoProgress();
+        exoPlayer.pause();
+        FloatingVideoManager.startPopup(videoQueue, currentIdx, currentPos);
+        finish();
     }
 
     private void updateKeepScreenOn(boolean keepOn) {
@@ -226,7 +245,9 @@ public class VideoPlayerActivity extends AppCompatActivity {
             tvVideoTitle.setText(currentModel.getTitle());
 
             long resumePos = 0L;
-            if (ThemeManager.isVideoResumeEnabled(this)) {
+            if (explicitStartPosMs >= 0L) {
+                resumePos = explicitStartPosMs;
+            } else if (ThemeManager.isVideoResumeEnabled(this)) {
                 Long saved = AppDatabase.getInstance(this).mediaDao().getSavedPosition(currentModel.getUriString());
                 if (saved != null && saved > 2000L) {
                     resumePos = saved;
@@ -236,6 +257,7 @@ public class VideoPlayerActivity extends AppCompatActivity {
             exoPlayer.setMediaItems(mediaItems, startIndex, resumePos);
             exoPlayer.prepare();
             exoPlayer.play();
+            saveCurrentVideoProgress();
         }
 
         spectrumSeekBar.reloadSpectrumStyle();
@@ -248,9 +270,8 @@ public class VideoPlayerActivity extends AppCompatActivity {
                 updateKeepScreenOn(isPlaying);
                 if (isPlaying) {
                     stopBackgroundMusic();
-                } else {
-                    saveCurrentVideoProgress();
                 }
+                saveCurrentVideoProgress();
             }
 
             @Override
@@ -258,6 +279,7 @@ public class VideoPlayerActivity extends AppCompatActivity {
                 int idx = exoPlayer.getCurrentMediaItemIndex();
                 if (idx >= 0 && idx < videoQueue.size()) {
                     tvVideoTitle.setText(videoQueue.get(idx).getTitle());
+                    saveCurrentVideoProgress();
                 }
             }
 
@@ -280,10 +302,20 @@ public class VideoPlayerActivity extends AppCompatActivity {
         if (exoPlayer != null && !videoQueue.isEmpty()) {
             int idx = exoPlayer.getCurrentMediaItemIndex();
             if (idx >= 0 && idx < videoQueue.size()) {
-                String uri = videoQueue.get(idx).getUriString();
-                long pos = exoPlayer.getCurrentPosition();
-                AppDatabase.getInstance(this).mediaDao().savePlaybackPosition(
-                        new PlaybackHistoryEntity(uri, pos, System.currentTimeMillis())
+                MediaItemModel model = videoQueue.get(idx);
+                long pos = Math.max(0L, exoPlayer.getCurrentPosition());
+                long dur = Math.max(model.getDuration(), exoPlayer.getDuration());
+                AppDatabase.getInstance(this).mediaDao().savePlaybackHistory(
+                        new PlaybackHistoryEntity(
+                                model.getUriString(),
+                                model.getTitle(),
+                                model.getArtist(),
+                                model.getAlbum(),
+                                dur,
+                                true,
+                                pos,
+                                System.currentTimeMillis()
+                        )
                 );
             }
         }
