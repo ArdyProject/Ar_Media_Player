@@ -248,16 +248,6 @@ public class AudioPlayerActivity extends AppCompatActivity {
         final Uri uri = currentItem.localConfiguration.uri;
         final String trackTitle = tvTitle.getText() != null ? tvTitle.getText().toString() : "";
 
-        // First check Media3 embedded lyrics metadata if present
-        CharSequence metaLyrics = mediaController.getMediaMetadata().lyrics;
-        if (metaLyrics != null && metaLyrics.length() > 0) {
-            List<LrcParser.LyricLine> parsedMeta = LrcParser.parseLrcText(metaLyrics.toString());
-            if (!parsedMeta.isEmpty()) {
-                applyParsedLyrics(parsedMeta);
-                return;
-            }
-        }
-
         Executors.newSingleThreadExecutor().execute(() -> {
             List<LrcParser.LyricLine> loaded = LrcParser.loadLyricsForTrack(
                     getApplicationContext(), uri, trackTitle);
