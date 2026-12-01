@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+    <item
+        android:id="@+id/action_play"
+        android:title="Play" />
+    <item
+        android:id="@+id/action_play_next"
+        android:title="Play next" />
+    <item
+        android:id="@+id/action_queue"
+        android:title="Add to queue" />
+    <item
+        android:id="@+id/action_playlist"
+        android:title="Add to playlist" />
+    <item
+        android:id="@+id/action_favorite"
+        android:title="Add to favorites" />
+    <item
+        android:id="@+id/action_album"
+        android:title="Open album" />
+    <item
+        android:id="@+id/action_artist"
+        android:title="Open artist" />
+    <item
+        android:id="@+id/action_info"
+        android:title="Song information" />
+</menu>
