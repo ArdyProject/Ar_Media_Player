@@ -1,0 +1,125 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/background">
+
+    <ScrollView
+        android:id="@+id/content_scroll"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:fillViewport="true">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:padding="16dp">
+
+            <TextView
+                android:id="@+id/txt_stats"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Scanning your library..."
+                android:textColor="@color/text_secondary"
+                android:textSize="13sp" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:orientation="horizontal">
+
+                <Button
+                    android:id="@+id/btn_music"
+                    style="@style/SmallAction"
+                    android:text="Music library" />
+
+                <Button
+                    android:id="@+id/btn_video"
+                    style="@style/SmallAction"
+                    android:text="Video library" />
+
+                <Button
+                    android:id="@+id/btn_rescan"
+                    style="@style/SmallAction"
+                    android:text="Rescan" />
+            </LinearLayout>
+
+            <TextView
+                style="@style/SectionTitle"
+                android:text="Recently played" />
+
+            <androidx.recyclerview.widget.RecyclerView
+                android:id="@+id/list_recent"
+                android:layout_width="match_parent"
+                android:layout_height="180dp"
+                android:nestedScrollingEnabled="false" />
+
+            <TextView
+                style="@style/SectionTitle"
+                android:text="Recently added music" />
+
+            <androidx.recyclerview.widget.RecyclerView
+                android:id="@+id/list_added"
+                android:layout_width="match_parent"
+                android:layout_height="180dp"
+                android:nestedScrollingEnabled="false" />
+
+            <TextView
+                style="@style/SectionTitle"
+                android:text="Favorites" />
+
+            <androidx.recyclerview.widget.RecyclerView
+                android:id="@+id/list_favorites"
+                android:layout_width="match_parent"
+                android:layout_height="180dp"
+                android:nestedScrollingEnabled="false" />
+        </LinearLayout>
+    </ScrollView>
+
+    <LinearLayout
+        android:id="@+id/empty_state"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="@color/background"
+        android:gravity="center"
+        android:orientation="vertical"
+        android:padding="28dp"
+        android:visibility="gone">
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="No media found yet"
+            android:textColor="@color/text_primary"
+            android:textSize="19sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:gravity="center"
+            android:text="Scan your device to find the songs and videos that are already stored on it."
+            android:textColor="@color/text_secondary"
+            android:textSize="13sp" />
+
+        <Button
+            android:id="@+id/btn_scan_empty"
+            android:layout_width="match_parent"
+            android:layout_height="50dp"
+            android:layout_marginTop="20dp"
+            android:backgroundTint="@color/accent"
+            android:text="Scan device"
+            android:textColor="#0F1115" />
+
+        <Button
+            android:id="@+id/btn_folder_empty"
+            style="@style/Widget.Material3.Button.TextButton"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:text="Select a folder" />
+    </LinearLayout>
+</FrameLayout>

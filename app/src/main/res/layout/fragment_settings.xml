@@ -1,0 +1,148 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/background">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="16dp">
+
+        <TextView
+            style="@style/SectionTitle"
+            android:layout_marginTop="0dp"
+            android:text="Appearance" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Theme"
+            android:textColor="@color/text_secondary"
+            android:textSize="12sp" />
+
+        <Spinner
+            android:id="@+id/spin_theme"
+            android:layout_width="match_parent"
+            android:layout_height="42dp" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="Accent color"
+            android:textColor="@color/text_secondary"
+            android:textSize="12sp" />
+
+        <Spinner
+            android:id="@+id/spin_accent"
+            android:layout_width="match_parent"
+            android:layout_height="42dp" />
+
+        <TextView
+            style="@style/SectionTitle"
+            android:text="Music" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Hide tracks shorter than (seconds)"
+            android:textColor="@color/text_secondary"
+            android:textSize="12sp" />
+
+        <EditText
+            android:id="@+id/edit_min_duration"
+            android:layout_width="match_parent"
+            android:layout_height="46dp"
+            android:layout_marginTop="4dp"
+            android:background="@drawable/bg_card"
+            android:inputType="number"
+            android:paddingStart="14dp"
+            android:paddingEnd="14dp"
+            android:textColor="@color/text_primary"
+            android:textSize="14sp" />
+
+        <Switch
+            android:id="@+id/switch_visualizer"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:text="Audio spectrum visualizer"
+            android:textColor="@color/text_primary" />
+
+        <TextView
+            style="@style/SectionTitle"
+            android:text="Video" />
+
+        <Switch
+            android:id="@+id/switch_autonext"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Play the next video automatically"
+            android:textColor="@color/text_primary" />
+
+        <Switch
+            android:id="@+id/switch_resume"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="Offer to resume videos"
+            android:textColor="@color/text_primary" />
+
+        <TextView
+            style="@style/SectionTitle"
+            android:text="Library" />
+
+        <Button
+            android:id="@+id/btn_rescan"
+            style="@style/SmallAction"
+            android:text="Rescan device" />
+
+        <TextView
+            style="@style/SectionTitle"
+            android:text="Storage" />
+
+        <TextView
+            android:id="@+id/txt_storage"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Calculating..."
+            android:textColor="@color/text_secondary"
+            android:textSize="13sp" />
+
+        <Button
+            android:id="@+id/btn_clear"
+            style="@style/SmallAction"
+            android:layout_marginTop="10dp"
+            android:text="Clear thumbnail cache" />
+
+        <TextView
+            style="@style/SectionTitle"
+            android:text="About" />
+
+        <TextView
+            android:id="@+id/txt_about"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:textColor="@color/text_secondary"
+            android:textSize="13sp" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:orientation="horizontal">
+
+            <Button
+                android:id="@+id/btn_about"
+                style="@style/SmallAction"
+                android:text="About developer" />
+
+            <Button
+                android:id="@+id/btn_licenses"
+                style="@style/SmallAction"
+                android:text="Licenses" />
+        </LinearLayout>
+    </LinearLayout>
+</ScrollView>
