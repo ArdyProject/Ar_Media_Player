@@ -1,0 +1,243 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:padding="16dp">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical">
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="App Theme (8 Styles)"
+            android:textColor="?attr/colorPrimary"
+            android:textSize="14sp"
+            android:textStyle="bold" />
+
+        <RadioGroup
+            android:id="@+id/rgThemeSelector"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:background="@color/bg_card"
+            android:padding="12dp">
+
+            <RadioButton
+                android:id="@+id/rbThemeCyan"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="1. Midnight Cyan (Default)"
+                android:textColor="@color/text_primary" />
+
+            <RadioButton
+                android:id="@+id/rbThemeCrimson"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="2. Crimson Neon"
+                android:textColor="@color/text_primary" />
+
+            <RadioButton
+                android:id="@+id/rbThemeEmerald"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="3. Royal Emerald"
+                android:textColor="@color/text_primary" />
+
+            <RadioButton
+                android:id="@+id/rbThemeViolet"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="4. Electric Violet"
+                android:textColor="@color/text_primary" />
+
+            <RadioButton
+                android:id="@+id/rbThemeAmber"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="5. Solar Amber"
+                android:textColor="@color/text_primary" />
+
+            <RadioButton
+                android:id="@+id/rbThemeOcean"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="6. Deep Ocean Blue"
+                android:textColor="@color/text_primary" />
+
+            <RadioButton
+                android:id="@+id/rbThemeRose"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="7. Sakura Rose"
+                android:textColor="@color/text_primary" />
+
+            <RadioButton
+                android:id="@+id/rbThemeLime"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="8. Cyber Lime"
+                android:textColor="@color/text_primary" />
+        </RadioGroup>
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="20dp"
+            android:text="Spectrum Player Theme"
+            android:textColor="?attr/colorPrimary"
+            android:textSize="14sp"
+            android:textStyle="bold" />
+
+        <RadioGroup
+            android:id="@+id/rgSpectrumTheme"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:background="@color/bg_card"
+            android:padding="12dp">
+
+            <RadioButton
+                android:id="@+id/rbSpecBars"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Classic Neon Bars"
+                android:textColor="@color/text_primary" />
+
+            <RadioButton
+                android:id="@+id/rbSpecMirror"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Mirror Pulse Wave"
+                android:textColor="@color/text_primary" />
+
+            <RadioButton
+                android:id="@+id/rbSpecRainbow"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="RGB Rainbow Equalizer"
+                android:textColor="@color/text_primary" />
+
+            <RadioButton
+                android:id="@+id/rbSpecGlow"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Cyber Glow Peaks"
+                android:textColor="@color/text_primary" />
+
+            <RadioButton
+                android:id="@+id/rbSpecWave"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Smooth Fluid Waveform"
+                android:textColor="@color/text_primary" />
+        </RadioGroup>
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="20dp"
+            android:text="Playback Preferences"
+            android:textColor="?attr/colorPrimary"
+            android:textSize="14sp"
+            android:textStyle="bold" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:background="@color/bg_card"
+            android:orientation="vertical"
+            android:padding="12dp">
+
+            <com.google.android.material.switchmaterial.SwitchMaterial
+                android:id="@+id/switchAutoNext"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:checked="true"
+                android:text="Auto-Next Track / Video"
+                android:textColor="@color/text_primary" />
+
+            <com.google.android.material.switchmaterial.SwitchMaterial
+                android:id="@+id/switchVideoResume"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:checked="true"
+                android:text="Save &amp; Resume Video Position"
+                android:textColor="@color/text_primary" />
+        </LinearLayout>
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="20dp"
+            android:text="@string/developer_title"
+            android:textColor="?attr/colorPrimary"
+            android:textSize="14sp"
+            android:textStyle="bold" />
+
+        <com.google.android.material.card.MaterialCardView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:layout_marginBottom="16dp"
+            app:cardBackgroundColor="@color/bg_card"
+            app:cardCornerRadius="12dp">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:padding="16dp">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/app_name"
+                    android:textColor="@color/text_primary"
+                    android:textSize="18sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:text="Developer: ARDY LASRO GANDA SIHOMBING"
+                    android:textColor="?attr/colorPrimary"
+                    android:textSize="14sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:text="@string/project_label"
+                    android:textColor="@color/text_secondary"
+                    android:textSize="13sp" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:text="@string/app_version"
+                    android:textColor="@color/text_secondary"
+                    android:textSize="12sp" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnOpenGithub"
+                    app:backgroundTint="@color/bg_surface"
+                    android:textColor="?attr/colorPrimary"
+                    app:iconTint="?attr/colorPrimary"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="14dp"
+                    android:text="Open GitHub Repository"
+                    app:icon="@drawable/ic_github" />
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
+    </LinearLayout>
+</ScrollView>
