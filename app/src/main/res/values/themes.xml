@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 1. Midnight Cyan (Default) -->
+    <style name="Theme.ARMediaPlayer" parent="Theme.Material3.Dark.NoActionBar">
+        <item name="colorPrimary">@color/accent_cyan</item>
+        <item name="colorSecondary">@color/accent_cyan</item>
+        <item name="android:windowBackground">@color/bg_primary</item>
+        <item name="colorSurface">@color/bg_surface</item>
+        <item name="android:statusBarColor">@color/bg_primary</item>
+        <item name="android:navigationBarColor">@color/bg_surface</item>
+    </style>
+
+    <!-- 2. Crimson Neon -->
+    <style name="Theme.ARMediaPlayer.Crimson" parent="Theme.ARMediaPlayer">
+        <item name="colorPrimary">@color/accent_crimson</item>
+        <item name="colorSecondary">@color/accent_crimson</item>
+    </style>
+
+    <!-- 3. Royal Emerald -->
+    <style name="Theme.ARMediaPlayer.Emerald" parent="Theme.ARMediaPlayer">
+        <item name="colorPrimary">@color/accent_emerald</item>
+        <item name="colorSecondary">@color/accent_emerald</item>
+    </style>
+
+    <!-- 4. Electric Violet -->
+    <style name="Theme.ARMediaPlayer.Violet" parent="Theme.ARMediaPlayer">
+        <item name="colorPrimary">@color/accent_violet</item>
+        <item name="colorSecondary">@color/accent_violet</item>
+        <item name="android:windowBackground">@color/bg_violet</item>
+        <item name="android:statusBarColor">@color/bg_violet</item>
+    </style>
+
+    <!-- 5. Solar Amber -->
+    <style name="Theme.ARMediaPlayer.Amber" parent="Theme.ARMediaPlayer">
+        <item name="colorPrimary">@color/accent_amber</item>
+        <item name="colorSecondary">@color/accent_amber</item>
+        <item name="android:windowBackground">@color/bg_amber</item>
+        <item name="android:statusBarColor">@color/bg_amber</item>
+    </style>
+
+    <!-- 6. Deep Ocean Blue -->
+    <style name="Theme.ARMediaPlayer.Ocean" parent="Theme.ARMediaPlayer">
+        <item name="colorPrimary">@color/accent_ocean</item>
+        <item name="colorSecondary">@color/accent_ocean</item>
+        <item name="android:windowBackground">@color/bg_ocean</item>
+        <item name="android:statusBarColor">@color/bg_ocean</item>
+    </style>
+
+    <!-- 7. Sakura Rose -->
+    <style name="Theme.ARMediaPlayer.Rose" parent="Theme.ARMediaPlayer">
+        <item name="colorPrimary">@color/accent_rose</item>
+        <item name="colorSecondary">@color/accent_rose</item>
+        <item name="android:windowBackground">@color/bg_rose</item>
+        <item name="android:statusBarColor">@color/bg_rose</item>
+    </style>
+
+    <!-- 8. Cyber Lime -->
+    <style name="Theme.ARMediaPlayer.Lime" parent="Theme.ARMediaPlayer">
+        <item name="colorPrimary">@color/accent_lime</item>
+        <item name="colorSecondary">@color/accent_lime</item>
+        <item name="android:windowBackground">@color/bg_lime</item>
+        <item name="android:statusBarColor">@color/bg_lime</item>
+    </style>
+</resources>
